@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f4e8">
+  <title>自行车修理铺</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="art.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-bike" viewBox="0 0 32 32">
+      <circle cx="8" cy="22" r="5"/><circle cx="24" cy="22" r="5"/>
+      <path d="M8 22l6-10 5 10H8m11 0 3-12 2 12M21 10h5M12 12h5"/>
+    </symbol>
+    <symbol id="icon-sound" viewBox="0 0 24 24">
+      <path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="sound-on" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="sound-off" d="m17 10 4 4m0-4-4 4"/>
+    </symbol>
+    <symbol id="icon-wrench" viewBox="0 0 24 24">
+      <path d="M20 4a5 5 0 0 1-6.1 6.4l-7.3 8a2.2 2.2 0 0 1-3.2-3l8-7.3A5 5 0 0 1 17.8 2l-3 3 2 2z"/>
+    </symbol>
+    <symbol id="icon-box" viewBox="0 0 24 24">
+      <path d="M4 7h16l1 4H3l1-4zm1 4v8h14v-8m-9 3h4M9 7V4h6v3"/>
+    </symbol>
+    <symbol id="icon-hand" viewBox="0 0 24 24">
+      <path d="M9 13V5a1.5 1.5 0 0 1 3 0v6-1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-2c-2 0-3.5-1-4.5-2.6L5 13a1.5 1.5 0 0 1 2.4-1.8z"/>
+    </symbol>
+    <symbol id="icon-turn" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24">
+      <path d="M4 12h15m-6-6 6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="m5 12 4 4L19 6"/>
+    </symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24">
+      <path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.3"/>
+    </symbol>
+  </svg>
+  <main class="app">
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon"><use href="#icon-bike"/></svg></div>
+        <div><h1>自行车修理铺</h1><p>动动小手，修好童车</p></div>
+      </div>
+      <ol class="progress" aria-label="修车进度">
+        <li aria-current="step"><span>1</span>装牙盘</li>
+        <li><span>2</span>装飞轮</li>
+        <li><span>3</span>装链条</li>
+      </ol>
+      <button type="button" class="sound" id="sound" aria-pressed="true">
+        <svg class="icon"><use href="#icon-sound"/></svg><span>声音开</span>
+      </button>
+    </header>
+
+    <section class="scene" id="scene" aria-label="童车和幼儿园街景">
+      <canvas id="street" width="1200" height="460" role="img" aria-label="支架上的青色童车，两只轮胎悬空"></canvas>
+      <span class="scene-label"><svg class="icon"><use href="#icon-wrench"/></svg><span id="scene-label">修理区</span></span>
+      <span class="observe" id="observe" hidden><svg class="icon"><use href="#icon-eye"/></svg> 看看后轮</span>
+      <button type="button" class="target" id="target" aria-label="牙盘安装位置"></button>
+      <div class="arrival" id="arrival" hidden>
+        <span class="arrival-mark"><svg class="icon"><use href="#icon-check"/></svg></span>
+        <h2>到幼儿园啦！</h2>
+        <button class="primary" type="button" id="replay"><svg class="icon"><use href="#icon-turn"/></svg>再玩一次</button>
+      </div>
+    </section>
+
+    <div class="workbench">
+      <section class="tray panel" aria-labelledby="tray-title">
+        <div class="panel-head">
+          <h2 id="tray-title"><svg class="icon"><use href="#icon-box"/></svg> 零件托盘</h2>
+          <span class="tray-help">拖一拖，也可以点一点</span>
+        </div>
+        <div class="parts">
+          <button class="part" type="button" data-part="crank" aria-pressed="false">
+            <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">牙盘</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
+          </button>
+          <button class="part" type="button" data-part="cog" aria-pressed="false" disabled>
+            <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">飞轮</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
+          </button>
+          <button class="part" type="button" data-part="chain" aria-pressed="false" disabled>
+            <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">链条</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="instruction panel" aria-labelledby="instruction-title">
+        <span class="instruction-icon"><svg class="icon"><use id="tip-icon" href="#icon-hand"/></svg></span>
+        <div class="instruction-copy" role="status" aria-atomic="true">
+          <h2 id="instruction-title">装上牙盘</h2>
+          <p id="instruction-text">把橙色脚踏拖到车架下面。</p>
+        </div>
+        <div class="action" id="action" hidden>
+          <button class="primary" type="button" id="spin"><svg class="icon"><use href="#icon-turn"/></svg> 转一下</button>
+          <button class="primary go" type="button" id="go" hidden>出发 <svg class="icon"><use href="#icon-arrow"/></svg></button>
+        </div>
+      </section>
+    </div>
+    <canvas id="drag-preview" class="drag-preview" width="360" height="240" hidden aria-hidden="true"></canvas>
+  </main>
+</body>
+</html>

@@ -1,0 +1,343 @@
+const Art = (() => {
+  const tau = Math.PI * 2;
+  const rear = { x: 260, y: 311, r: 102 };
+  const front = { x: 593, y: 311, r: 102 };
+  const crank = { x: 417, y: 319, r: 45 };
+  const cog = { ...rear, r: 22 };
+  const ground = 446;
+  const ink = "#29423c";
+
+  function fill(ctx, path, color, outline, width = 3) {
+    const shape = new Path2D(path);
+    ctx.fillStyle = color;
+    ctx.fill(shape);
+    if (outline) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = width;
+      ctx.stroke(shape);
+    }
+  }
+
+  function stroke(ctx, path, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke(new Path2D(path));
+  }
+
+  function oval(ctx, x, y, rx, ry, color, outline, width = 3) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, tau);
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (outline) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+  }
+
+  function tire(ctx, wheel, angle) {
+    ctx.save();
+    ctx.translate(wheel.x, wheel.y);
+    // Paint concentric strokes. The wheel interior stays transparent.
+    [
+      [90, 24, "#322d28"],
+      [90, 18, "#544333"],
+      [87.5, 11, "#aa7951"],
+      [83, 5, "#f2e1bc"],
+      [79, 3, "#52615a"],
+    ].forEach(([radius, width, paint]) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, tau);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = paint;
+      ctx.stroke();
+    });
+    ctx.restore();
+    drawSpokes(ctx, wheel, angle);
+  }
+
+  function drawSpokes(ctx, wheel, angle) {
+    ctx.save();
+    ctx.translate(wheel.x, wheel.y);
+    ctx.rotate(angle);
+    for (let n = 0; n < 18; n += 1) {
+      ctx.save();
+      ctx.rotate(n * tau / 18);
+      stroke(ctx, "M -3 0 L 5 -77", "#56665d", 2.7);
+      stroke(ctx, "M -2 0 L 5 -76", "#e6e6d2", 1.4);
+      if (n % 2 === 0) stroke(ctx, "M -3 -95 L 2 -96", "#87684c", 2);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.rotate(-0.73);
+    fill(ctx, "M-7 -77 Q0 -81 7 -77 L7 -51 Q0 -48 -7 -51 Z", "#f9bb54", "#754a34", 2.5);
+    stroke(ctx, "M-2 -73 L-2 -56", "#ffe7a0", 2.4);
+    ctx.restore();
+    oval(ctx, 0, 0, 12, 12, "#a8b3a6", ink, 3);
+    ctx.restore();
+  }
+
+  function tube(ctx, path, shine, width) {
+    stroke(ctx, path, ink, width + 6);
+    stroke(ctx, path, "#48a79b", width);
+    stroke(ctx, shine, "#8bd3be", 3);
+  }
+
+  function body(ctx) {
+    tube(ctx, "M262 311 362 193", "M275 294 357 200", 12);
+    tube(ctx, "M263 313 415 319", "M274 310 398 315", 13);
+    tube(ctx, "M351 161 417 319", "M352 174 408 307", 16);
+
+    tube(ctx, "M550 174 C520 188 510 228 488 270 Q461 321 417 319",
+      "M546 175 C518 193 504 235 481 270 Q457 310 430 313", 27);
+    stroke(ctx, "M557 183 L573 245 Q581 277 593 311", "#273733", 25);
+    stroke(ctx, "M557 187 L573 245 Q581 277 593 311", "#455953", 17);
+    stroke(ctx, "M553 191 L569 248 Q577 278 588 301", "#64776b", 3);
+    tube(ctx, "M545 171 535 131", "M541 162 534 135", 20);
+    stroke(ctx, "M537 142 525 105 Q525 95 536 96 L557 97", "#35443c", 13);
+    stroke(ctx, "M536 142 525 106 Q526 96 536 97 L552 97", "#c8c8aa", 7);
+    stroke(ctx, "M549 98 L574 98", "#343e38", 15);
+    stroke(ctx, "M552 95 L572 95", "#626958", 3);
+    stroke(ctx, "M555 101 Q583 121 562 157", "#484b3b", 2);
+    fill(ctx, "M567 111 Q579 110 581 116 L580 123 565 122Z", "#e0ab54", "#654f37", 2);
+
+    stroke(ctx, "M347 142 355 170", "#34473f", 14);
+    stroke(ctx, "M347 143 355 166", "#a7b7a5", 7);
+    fill(ctx, "M307 139 Q301 130 313 125 Q325 120 342 125 Q366 131 381 130 Q390 130 388 138 Q384 145 369 147 Q349 145 332 151 Q316 153 307 139Z",
+      "#353b33", "#262f2a", 4);
+    stroke(ctx, "M312 132 Q325 125 345 132 Q366 137 380 134", "#68705e", 2.5);
+    fill(ctx, "M312 144 L323 149 323 153 Q312 154 308 149Z", "#bc674c", "#4c4a34", 2);
+
+    oval(ctx, 593, 311, 8, 8, "#d5d8bb", ink, 2.6);
+    oval(ctx, 260, 311, 7, 7, "#cfd5bd", ink, 2.6);
+    oval(ctx, 417, 319, 12, 12, "#a5c8af", ink, 3);
+    oval(ctx, 417, 319, 4.5, 4.5, "#426358");
+    stroke(ctx, "M514 220 L508 232 M509 218 L503 230", "#f5da83", 3);
+    for (const [x, y] of [[499, 249], [502, 252], [495, 255], [496, 260], [490, 262]]) {
+      oval(ctx, x, y, 1.7, 1.7, "#337d72");
+    }
+  }
+
+  function stand(ctx, fold) {
+    ctx.save();
+    ctx.translate(464, 284);
+    ctx.rotate(fold * 1.23);
+    ctx.scale(1, 1 - fold * .56);
+    stroke(ctx, "M0 2 L9 143 M8 139 L-39 160 M8 139 L58 160", "#4c523c", 16);
+    stroke(ctx, "M1 4 L10 140 M10 140 L-38 159 M10 140 L56 159", "#978b59", 9);
+    stroke(ctx, "M-4 11 L4 133", "#c6b879", 3);
+    stroke(ctx, "M-48 160 L-30 160 M48 160 L66 160", "#4e4d37", 10);
+    fill(ctx, "M-14 -3 Q-11 -13 1 -12 Q11 -11 16 -3 L13 11 -13 14Z", "#c8ac62", "#5a553d");
+    oval(ctx, 2, 2, 4, 4, "#665c40");
+    ctx.restore();
+  }
+
+  function gear(ctx, radius, teeth, angle, big) {
+    ctx.save();
+    ctx.rotate(angle);
+    const points = new Path2D();
+    for (let tooth = 0; tooth < teeth; tooth += 1) {
+      [0, 0.22, 0.51, 0.73].forEach((fraction, index) => {
+        const a = (tooth + fraction) * tau / teeth;
+        const r = radius - (index === 0 || index === 3 ? 5 : 0);
+        if (tooth === 0 && index === 0) points.moveTo(r * Math.cos(a), r * Math.sin(a));
+        else points.lineTo(r * Math.cos(a), r * Math.sin(a));
+      });
+    }
+    points.closePath();
+    ctx.fillStyle = big ? "#757d6f" : "#667a6a";
+    ctx.fill(points);
+    ctx.strokeStyle = "#36423a";
+    ctx.lineWidth = big ? 2.7 : 2;
+    ctx.stroke(points);
+    oval(ctx, 0, 0, radius - 8, radius - 8, "#c6cbbb", "#f1e9ce", 2);
+    for (let i = 0; i < (big ? 5 : 4); i += 1) {
+      const a = i * tau / (big ? 5 : 4);
+      const offset = radius * (big ? .56 : .47);
+      oval(ctx, Math.cos(a) * offset, Math.sin(a) * offset, big ? 8 : 3.1, big ? 8 : 3.1,
+        "#657569", "#53685e", 1);
+    }
+    oval(ctx, 0, 0, big ? 9 : 5, big ? 9 : 5, "#ebe7ce", ink, 2);
+    ctx.restore();
+  }
+
+  function crankPart(ctx, angle = 0) {
+    gear(ctx, crank.r, 23, angle, true);
+    ctx.save();
+    ctx.rotate(angle);
+    stroke(ctx, "M0 0 L24 54", "#353f36", 14);
+    stroke(ctx, "M0 0 L24 54", "#d2d4be", 9);
+    stroke(ctx, "M-1 -1 L22 51", "#f3edd4", 2);
+    oval(ctx, 0, 0, 5, 5, "#6c8376", ink, 1.8);
+    ctx.translate(24, 54);
+    ctx.rotate(-angle);
+    fill(ctx, "M-21 -6 Q-20 -11 -15 -11 H20 Q26 -10 26 -4 V5 Q25 10 20 10 H-17 Q-23 9 -23 5Z",
+      "#e88943", "#623d2e", 3);
+    stroke(ctx, "M-16 -6 H18", "#ffd294", 2.5);
+    stroke(ctx, "M-8 -2 V4 M2 -2 V4 M12 -2 V4", "#ad5736", 2);
+    ctx.restore();
+  }
+
+  function makeChain(left, right) {
+    const dx = right.x - left.x;
+    const dy = right.y - left.y;
+    const centerline = Math.atan2(dy, dx);
+    const spread = Math.acos((left.r - right.r) / Math.hypot(dx, dy));
+    const top = centerline - spread;
+    const bottom = centerline + spread;
+    const at = (center, theta) => ({
+      x: center.x + center.r * Math.cos(theta),
+      y: center.y + center.r * Math.sin(theta),
+    });
+    const a = at(left, top);
+    const b = at(right, top);
+    const c = at(right, bottom);
+    const d = at(left, bottom);
+    const line = (from, to) => {
+      const vx = to.x - from.x;
+      const vy = to.y - from.y;
+      const length = Math.hypot(vx, vy);
+      const angle = Math.atan2(vy, vx);
+      return { length, sample: (s) => ({ x: from.x + vx * s / length, y: from.y + vy * s / length, angle }) };
+    };
+    const arc = (circle, from, to) => ({
+      length: circle.r * (to - from),
+      sample(s) {
+        const theta = from + s / circle.r;
+        return { ...at(circle, theta), angle: theta + Math.PI / 2 };
+      },
+    });
+    const sections = [line(a, b), arc(right, top, bottom), line(c, d), arc(left, bottom, top + tau)];
+    const length = sections.reduce((total, section) => total + section.length, 0);
+    const path = new Path2D();
+    path.moveTo(a.x, a.y);
+    path.lineTo(b.x, b.y);
+    path.arc(right.x, right.y, right.r, top, bottom);
+    path.lineTo(d.x, d.y);
+    path.arc(left.x, left.y, left.r, bottom, top + tau);
+    path.closePath();
+    return { sections, length, path };
+  }
+
+  const installedChain = makeChain(cog, crank);
+  const looseChain = makeChain({ x: -53, y: 0, r: 23 }, { x: 53, y: 0, r: 23 });
+
+  function trace(ctx, path, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke(path);
+  }
+
+  function drawChain(ctx, chain, travel = 0, moving = false) {
+    trace(ctx, chain.path, "#303932", 10);
+    trace(ctx, chain.path, "#798474", 6);
+    const links = Math.round(chain.length / 9.2);
+    for (let index = 0; index < links; index += 1) {
+      let distance = (index * chain.length / links + travel) % chain.length;
+      for (const section of chain.sections) {
+        if (distance <= section.length) {
+          const { x, y, angle } = section.sample(distance);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          const color = moving && index % 6 < 2 ? "#ffd164" : index % 2 ? "#d5d6bb" : "#a3ae9e";
+          stroke(ctx, "M-2.5 0 L2.5 0", color, 4);
+          oval(ctx, 0, 0, .85, .85, "#526354");
+          ctx.restore();
+          break;
+        }
+        distance -= section.length;
+      }
+    }
+  }
+
+  function drawPart(canvas, part) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const scale = canvas.height / 130;
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    const size = { crank: .95, cog: 1.11, chain: .92 }[part] * scale;
+    ctx.scale(size, size);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    if (part === "crank") {
+      ctx.translate(-6, -12);
+      crankPart(ctx, -.42);
+    } else if (part === "cog") {
+      gear(ctx, 36, 13, 0, false);
+    } else {
+      ctx.rotate(-.13);
+      drawChain(ctx, looseChain);
+    }
+    ctx.restore();
+  }
+
+  function outline(ctx, part, selected) {
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    const border = selected ? "#ffd472" : "#fff0c5";
+    const glow = selected ? "#ffe6a3a8" : "#fff8de67";
+    if (part === "chain") {
+      trace(ctx, installedChain.path, "#544932a0", 15);
+      trace(ctx, installedChain.path, border, selected ? 10 : 8);
+    } else {
+      const { x, y, r } = part === "crank" ? crank : cog;
+      oval(ctx, x, y, r + 8, r + 8, glow, "#534d3da0", 8);
+      trace(ctx, currentCircle(x, y, r + 8), border, 5);
+      ctx.setLineDash([]);
+      stroke(ctx, `M${x - 8} ${y}h16 M${x} ${y - 8}v16`, "#fff8d9", 4);
+    }
+    ctx.restore();
+  }
+
+  function currentCircle(x, y, r) {
+    const path = new Path2D();
+    path.arc(x, y, r, 0, tau);
+    return path;
+  }
+
+  function spark(ctx, x, y, progress) {
+    if (progress >= 1) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, 2.2 * (1 - progress));
+    for (let index = 0; index < 7; index += 1) {
+      const a = index * tau / 7 + .25;
+      const radius = 44 + progress * 37;
+      const fromX = x + Math.cos(a) * radius;
+      const fromY = y + Math.sin(a) * radius;
+      stroke(ctx, `M${fromX} ${fromY}l${Math.cos(a) * 11} ${Math.sin(a) * 11}`, "#fff2b9", 5);
+    }
+    ctx.restore();
+  }
+
+  function bike(ctx, view) {
+    const { drop, fold, installed, angles, target, selected, moving, snap } = view;
+    ctx.save();
+    oval(ctx, 429, ground + 2, 246, 10 + drop / 12, "#302f2b2b");
+    ctx.translate(0, drop);
+    if (fold < 1) stand(ctx, fold);
+    tire(ctx, rear, angles.rear);
+    tire(ctx, front, angles.front);
+    body(ctx);
+    if (installed.has("cog")) {
+      ctx.save();
+      ctx.translate(cog.x, cog.y);
+      gear(ctx, cog.r, 12, angles.cog, false);
+      ctx.restore();
+    }
+    if (installed.has("crank")) {
+      ctx.save();
+      ctx.translate(crank.x, crank.y);
+      crankPart(ctx, angles.crank);
+      ctx.restore();
+    }
+    if (installed.has("chain")) drawChain(ctx, installedChain, angles.chain, moving);
+    if (target) outline(ctx, target, selected);
+    if (snap) spark(ctx, snap.x, snap.y, snap.progress);
+    ctx.restore();
+  }
+
+  return { tau, rear, front, crank, cog, ground, bike, drawPart };
+})();
