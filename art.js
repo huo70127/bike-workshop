@@ -2,7 +2,7 @@ const Art = (() => {
   const tau = Math.PI * 2;
   const rear = { x: 260, y: 311, r: 102 };
   const front = { x: 593, y: 311, r: 102 };
-  const crank = { x: 417, y: 319, r: 45 };
+  const crank = { x: 402, y: 316, r: 45 };
   const cog = { ...rear, r: 22 };
   const ground = 446;
   const ink = "#29423c";
@@ -66,16 +66,19 @@ const Art = (() => {
     drawSpokes(ctx, wheel, angle);
   }
 
-  function drawSpokes(ctx, wheel, angle) {
+  function drawSpokes(ctx, wheel, angle, prototype = false) {
     ctx.save();
     ctx.translate(wheel.x, wheel.y);
     ctx.rotate(angle);
-    for (let n = 0; n < 18; n += 1) {
+    const count = prototype ? 14 : 18;
+    for (let n = 0; n < count; n += 1) {
       ctx.save();
-      ctx.rotate(n * tau / 18);
-      stroke(ctx, "M -3 0 L 5 -77", "#56665d", 2.7);
-      stroke(ctx, "M -2 0 L 5 -76", "#e6e6d2", 1.4);
-      if (n % 2 === 0) stroke(ctx, "M -3 -95 L 2 -96", "#87684c", 2);
+      ctx.rotate(n * tau / count);
+      stroke(ctx, "M -3 0 L 5 -77", prototype ? "#303431" : "#56665d", 2.7);
+      if (!prototype) {
+        stroke(ctx, "M -2 0 L 5 -76", "#e6e6d2", 1.4);
+        if (n % 2 === 0) stroke(ctx, "M -3 -95 L 2 -96", "#87684c", 2);
+      }
       ctx.restore();
     }
     ctx.save();
@@ -95,11 +98,11 @@ const Art = (() => {
 
   function body(ctx, color) {
     tube(ctx, color, "M262 311 362 193", "M275 294 357 200", 12);
-    tube(ctx, color, "M263 313 415 319", "M274 310 398 315", 13);
-    tube(ctx, color, "M351 161 417 319", "M352 174 408 307", 16);
+    tube(ctx, color, "M263 313 402 316", "M274 310 390 312", 13);
+    tube(ctx, color, "M351 161 402 316", "M352 174 395 305", 16);
 
-    tube(ctx, color, "M550 174 C520 188 510 228 488 270 Q461 321 417 319",
-      "M546 175 C518 193 504 235 481 270 Q457 310 430 313", 27);
+    tube(ctx, color, "M550 174 C520 188 510 228 488 270 Q460 321 402 316",
+      "M546 175 C518 193 504 235 481 270 Q457 311 414 311", 27);
     stroke(ctx, "M557 183 L573 245 Q581 277 593 311", "#273733", 25);
     stroke(ctx, "M557 187 L573 245 Q581 277 593 311", "#455953", 17);
     stroke(ctx, "M553 191 L569 248 Q577 278 588 301", "#64776b", 3);
@@ -120,12 +123,89 @@ const Art = (() => {
 
     oval(ctx, 593, 311, 8, 8, "#d5d8bb", ink, 2.6);
     oval(ctx, 260, 311, 7, 7, "#cfd5bd", ink, 2.6);
-    oval(ctx, 417, 319, 12, 12, "#a5c8af", ink, 3);
-    oval(ctx, 417, 319, 4.5, 4.5, "#426358");
+    oval(ctx, crank.x, crank.y, 12, 12, "#a5c8af", ink, 3);
+    oval(ctx, crank.x, crank.y, 4.5, 4.5, "#426358");
     stroke(ctx, "M514 220 L508 232 M509 218 L503 230", color.highlight, 3);
     for (const [x, y] of [[499, 249], [502, 252], [495, 255], [496, 260], [490, 262]]) {
       oval(ctx, x, y, 1.7, 1.7, color.detail);
     }
+  }
+
+  // Sample the unobstructed side of the original front tire. The stand and
+  // fork in the source image stay outside this region.
+  const tireSample = new Path2D();
+  const sampleEdge = Math.PI / 4 + .003;
+  tireSample.arc(0, 0, 124.8, -sampleEdge, sampleEdge);
+  tireSample.arc(0, 0, 95.6, sampleEdge, -sampleEdge, true);
+  tireSample.closePath();
+
+  function referenceTire(ctx, image, wheel, angle) {
+    ctx.save();
+    ctx.translate(wheel.x, wheel.y);
+    trace(ctx, currentCircle(0, 0, 89.8), "#282923", 24.4);
+    ctx.rotate(angle);
+    ctx.scale(wheel.r / 124.8, wheel.r / 124.8);
+    for (let quarter = 0; quarter < 4; quarter += 1) {
+      ctx.save();
+      ctx.rotate(quarter * tau / 4);
+      ctx.clip(tireSample);
+      ctx.drawImage(image, -648, -547);
+      ctx.restore();
+    }
+    ctx.restore();
+    drawSpokes(ctx, wheel, angle, true);
+  }
+
+  // Trace only the fixed frame in source-image coordinates. The working
+  // drivetrain and stand are drawn separately over this artwork.
+  const referenceFrame = new Path2D(`
+    M 241 340 Q 247 337 259 339 Q 293 346 322 343
+    Q 367 335 376 346 Q 385 357 381 365 Q 380 368 365 370
+    L 314 380 Q 288 391 269 392 Q 244 389 235 370 Q 227 350 241 340 Z
+    M 292 383 L 317 374 L 337 417 L 342 421 L 346 433 L 338 437
+    L 365 514 L 348 518 L 321 445 L 312 449 L 306 442
+    Q 298 434 304 428 L 313 423 Z
+    M 319 444 L 328 460 L 218 545 L 229 547 L 353 546 L 354 563
+    L 204 562 Q 195 561 193 551 Q 193 542 201 535 Z
+    M 504 258 Q 505 245 513 242 Q 523 241 529 247 L 551 249
+    Q 559 242 569 248 L 577 254 Q 584 249 589 253
+    Q 609 254 611 263 L 611 274 Q 627 277 634 288
+    Q 642 300 633 307 Q 628 312 619 303 L 604 296
+    Q 599 301 594 297 L 589 293 L 571 317 L 576 333
+    L 585 329 L 591 344 L 587 350 L 605 395 L 611 394
+    L 615 404 L 609 408 L 649 520 Q 657 533 665 538
+    Q 672 550 662 561 Q 651 573 638 565 Q 627 560 628 549
+    L 582 416 Q 544 454 517 514 Q 491 562 432 570
+    L 431 546 Q 459 541 476 511 Q 509 433 556 381 L 569 366
+    L 565 355 L 554 359 Q 547 359 546 350 Q 544 343 557 338
+    L 551 321 Q 549 313 555 305 L 566 289
+    Q 551 293 548 283 L 552 276 L 528 274
+    Q 521 279 513 276 Q 501 273 504 258 Z
+  `);
+
+  function referenceBody(ctx, image) {
+    ctx.save();
+    ctx.translate(rear.x, rear.y);
+    const scale = (front.x - rear.x) / (648 - 203);
+    ctx.scale(scale, scale);
+    ctx.translate(-203, -550);
+
+    // The original gear covers this small section of tubing.
+    stroke(ctx, "M217 554 H393 Q420 565 448 551 M334 444 L371 550", "#314044", 24);
+    stroke(ctx, "M217 554 H393 Q420 565 448 551 M334 444 L371 550", "#83aeb2", 16);
+    stroke(ctx, "M345 550 H393 Q417 557 438 550 M343 467 L368 530", "#b6d4d4", 3);
+    ctx.save();
+    ctx.clip(referenceFrame);
+    ctx.drawImage(image, 0, 0);
+    ctx.restore();
+    stroke(ctx, "M629 304 Q645 321 626 384 Q621 408 646 467", "#272b27", 4);
+    stroke(ctx, "M626 387 L627 423 M634 428 L647 469", "#aeb9bc", 4);
+    oval(ctx, 648, 548, 9, 9, "#414950", "#23272a", 3);
+    oval(ctx, 648, 548, 3, 3, "#858e93");
+    ctx.restore();
+
+    oval(ctx, crank.x, crank.y, 10, 10, "#83aeb2", "#314044", 2.7);
+    oval(ctx, crank.x, crank.y, 4, 4, "#465c60");
   }
 
   function stand(ctx, fold) {
@@ -352,14 +432,20 @@ const Art = (() => {
   }
 
   function bike(ctx, view) {
-    const { color, drop, fold, installed, angles, target, selected, moving, snap } = view;
+    const { color, prototype, drop, fold, installed, angles, target, selected, moving, snap } = view;
     ctx.save();
     oval(ctx, 429, ground + 2, 246, 10 + drop / 12, "#302f2b2b");
     ctx.translate(0, drop);
     if (fold < 1) stand(ctx, fold);
-    tire(ctx, rear, angles.rear);
-    tire(ctx, front, angles.front);
-    body(ctx, color);
+    if (prototype) {
+      referenceTire(ctx, prototype, rear, angles.rear);
+      referenceTire(ctx, prototype, front, angles.front);
+      referenceBody(ctx, prototype);
+    } else {
+      tire(ctx, rear, angles.rear);
+      tire(ctx, front, angles.front);
+      body(ctx, color);
+    }
     if (installed.has("cog")) {
       ctx.save();
       ctx.translate(cog.x, cog.y);

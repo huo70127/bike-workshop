@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#f8f4e8">
   <title>自行车修理铺</title>
   <link rel="stylesheet" href="style.css">
-  <script defer src="art.js?v=workshop-3"></script>
-  <script defer src="game.js?v=workshop-3"></script>
+  <link rel="preload" as="image" href="assets/bike-prototype.jpg">
+  <script defer src="art.js?v=workshop-4"></script>
+  <script defer src="game.js?v=workshop-4"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -78,10 +79,10 @@
           <button class="part" type="button" data-part="crank" aria-pressed="false">
             <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">牙盘</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
           </button>
-          <button class="part" type="button" data-part="cog" aria-pressed="false" disabled>
+          <button class="part" type="button" data-part="cog" aria-pressed="false" disabled hidden>
             <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">飞轮</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
           </button>
-          <button class="part" type="button" data-part="chain" aria-pressed="false" disabled>
+          <button class="part" type="button" data-part="chain" aria-pressed="false" disabled hidden>
             <canvas width="240" height="130" aria-hidden="true"></canvas><span class="part-label">链条</span><span class="part-check" hidden><svg class="icon"><use href="#icon-check"/></svg></span>
           </button>
         </div>

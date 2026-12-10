@@ -7,7 +7,9 @@
   const PEDAL_SPEED = 3 * Art.tau / (SPIN_MS - SPIN_RAMP_MS / 2);
   const RIDE_SETUP_MS = 1650;
   const RIDE_MS = 4100;
-  const CAM = { x: 385, y: 432, zoom: 1.16 };
+  const CAM = { x: 0, y: Art.ground, zoom: 1.32 };
+  const START_X = 285;
+  const REPAIR_SCALE = .88;
   const GATE_X = 1047;
   const RIDE_SCALE = .53;
   const RIDE_GROUND_Y = 414;
@@ -33,6 +35,9 @@
   const scenery = new Image();
   scenery.onload = () => render(performance.now());
   scenery.src = "assets/street.jpg";
+  const prototype = new Image();
+  prototype.onload = scenery.onload;
+  prototype.src = "assets/bike-prototype.jpg";
 
   const instructions = {
     crank: ["装上牙盘", "把橙色脚踏拖到车架下面。", "hand"],
@@ -48,7 +53,7 @@
   const slots = {
     crank: { x: Art.crank.x, y: Art.crank.y, width: 145, height: 128, name: "牙盘" },
     cog: { x: Art.cog.x, y: Art.cog.y, width: 111, height: 110, name: "飞轮" },
-    chain: { x: 340, y: 318, width: 282, height: 124, name: "链条" },
+    chain: { x: (Art.cog.x + Art.crank.x) / 2, y: 318, width: 282, height: 124, name: "链条" },
   };
   const check = '<svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>';
   const installed = new Set();
@@ -137,7 +142,9 @@
     parts.forEach((button) => {
       const part = button.dataset.part;
       const isInstalled = installed.has(part);
-      button.disabled = phase !== part || testing;
+      const current = phase === part;
+      button.hidden = !current && !isInstalled;
+      button.disabled = !current || testing;
       button.classList.toggle("installed", isInstalled);
       button.querySelector(".part-check").hidden = !isInstalled;
       button.setAttribute("aria-label", slots[part].name + (isInstalled ? "，已安装" : ""));
@@ -179,9 +186,9 @@
     let zoom = CAM.zoom;
     let fold = 0;
     let drop = 0;
-    let bikeX = modelX;
+    let bikeX = START_X;
     let bikeY = Art.ground;
-    let bikeScale = 1;
+    let bikeScale = REPAIR_SCALE;
     if (activity?.type === "ride" || phase === "arrived") {
       const elapsed = phase === "arrived" ? RIDE_SETUP_MS + RIDE_MS : now - activity.start;
       const setup = clamp(elapsed / RIDE_SETUP_MS);
@@ -190,9 +197,9 @@
       zoom = reduceMotion.matches ? 1 : CAM.zoom + (1 - CAM.zoom) * pullback;
       fold = ease(clamp(setup / .58));
       drop = (Art.ground - Art.rear.y - Art.rear.r) * ease(clamp((setup - .1) / .58));
-      bikeX = modelX + (GATE_X - modelX) * roll;
+      bikeX = START_X + (GATE_X - START_X) * roll;
       bikeY = Art.ground + (RIDE_GROUND_Y - Art.ground) * pullback;
-      bikeScale = 1 + (RIDE_SCALE - 1) * pullback;
+      bikeScale = REPAIR_SCALE + (RIDE_SCALE - REPAIR_SCALE) * pullback;
     }
 
     ctx.setTransform(width / W, 0, 0, height / H, 0, 0);
@@ -212,6 +219,7 @@
     ctx.lineCap = "round";
     Art.bike(ctx, {
       color: Art.bikeColors[colorIndex],
+      prototype: colorIndex === 0 && prototype.complete && prototype.naturalWidth ? prototype : null,
       drop, fold, installed, angles,
       target: target.hidden ? null : phase,
       selected: !!selection || !!drag?.moved,
@@ -222,11 +230,13 @@
 
     if (!target.hidden) {
       const slot = slots[phase];
-      const point = cameraPoint(slot.x, slot.y, zoom);
+      const worldX = START_X + (slot.x - modelX) * REPAIR_SCALE;
+      const worldY = Art.ground + (slot.y - Art.ground) * REPAIR_SCALE;
+      const point = cameraPoint(worldX, worldY, zoom);
       target.style.left = point.x / W * 100 + "%";
       target.style.top = point.y / H * 100 + "%";
-      target.style.width = slot.width * zoom / W * 100 + "%";
-      target.style.height = slot.height * zoom / H * 100 + "%";
+      target.style.width = slot.width * REPAIR_SCALE * zoom / W * 100 + "%";
+      target.style.height = slot.height * REPAIR_SCALE * zoom / H * 100 + "%";
     }
   }
 
@@ -261,7 +271,7 @@
     } else if (activity?.type === "ride") {
       const { start, initial } = activity;
       const progress = clamp((now - start - RIDE_SETUP_MS) / RIDE_MS);
-      const distance = (GATE_X - modelX) * ease(progress);
+      const distance = (GATE_X - START_X) * ease(progress);
       const tire = distance / (Art.rear.r * RIDE_SCALE);
       if (progress > 0 && !activity.rolling) {
         activity.rolling = true;
