@@ -6,6 +6,15 @@ const Art = (() => {
   const cog = { ...rear, r: 22 };
   const ground = 446;
   const ink = "#29423c";
+  const bikeColors = [
+    { name: "红色", paint: "#dd5155", highlight: "#ffaba0", detail: "#a72f43" },
+    { name: "橙色", paint: "#ef882f", highlight: "#ffd19b", detail: "#aa4d23" },
+    { name: "黄色", paint: "#edc43c", highlight: "#fff0a5", detail: "#927017" },
+    { name: "绿色", paint: "#4aaa5e", highlight: "#ade3a4", detail: "#276d44" },
+    { name: "蓝色", paint: "#2e9fd6", highlight: "#a0e3ff", detail: "#186689" },
+    { name: "靛色", paint: "#525bbe", highlight: "#b6c0fc", detail: "#343a89" },
+    { name: "紫色", paint: "#a355c4", highlight: "#e9bafa", detail: "#70348c" },
+  ];
 
   function fill(ctx, path, color, outline, width = 3) {
     const shape = new Path2D(path);
@@ -78,23 +87,23 @@ const Art = (() => {
     ctx.restore();
   }
 
-  function tube(ctx, path, shine, width) {
+  function tube(ctx, color, path, shine, width) {
     stroke(ctx, path, ink, width + 6);
-    stroke(ctx, path, "#48a79b", width);
-    stroke(ctx, shine, "#8bd3be", 3);
+    stroke(ctx, path, color.paint, width);
+    stroke(ctx, shine, color.highlight, 3);
   }
 
-  function body(ctx) {
-    tube(ctx, "M262 311 362 193", "M275 294 357 200", 12);
-    tube(ctx, "M263 313 415 319", "M274 310 398 315", 13);
-    tube(ctx, "M351 161 417 319", "M352 174 408 307", 16);
+  function body(ctx, color) {
+    tube(ctx, color, "M262 311 362 193", "M275 294 357 200", 12);
+    tube(ctx, color, "M263 313 415 319", "M274 310 398 315", 13);
+    tube(ctx, color, "M351 161 417 319", "M352 174 408 307", 16);
 
-    tube(ctx, "M550 174 C520 188 510 228 488 270 Q461 321 417 319",
+    tube(ctx, color, "M550 174 C520 188 510 228 488 270 Q461 321 417 319",
       "M546 175 C518 193 504 235 481 270 Q457 310 430 313", 27);
     stroke(ctx, "M557 183 L573 245 Q581 277 593 311", "#273733", 25);
     stroke(ctx, "M557 187 L573 245 Q581 277 593 311", "#455953", 17);
     stroke(ctx, "M553 191 L569 248 Q577 278 588 301", "#64776b", 3);
-    tube(ctx, "M545 171 535 131", "M541 162 534 135", 20);
+    tube(ctx, color, "M545 171 535 131", "M541 162 534 135", 20);
     stroke(ctx, "M537 142 525 105 Q525 95 536 96 L557 97", "#35443c", 13);
     stroke(ctx, "M536 142 525 106 Q526 96 536 97 L552 97", "#c8c8aa", 7);
     stroke(ctx, "M549 98 L574 98", "#343e38", 15);
@@ -113,9 +122,9 @@ const Art = (() => {
     oval(ctx, 260, 311, 7, 7, "#cfd5bd", ink, 2.6);
     oval(ctx, 417, 319, 12, 12, "#a5c8af", ink, 3);
     oval(ctx, 417, 319, 4.5, 4.5, "#426358");
-    stroke(ctx, "M514 220 L508 232 M509 218 L503 230", "#f5da83", 3);
+    stroke(ctx, "M514 220 L508 232 M509 218 L503 230", color.highlight, 3);
     for (const [x, y] of [[499, 249], [502, 252], [495, 255], [496, 260], [490, 262]]) {
-      oval(ctx, x, y, 1.7, 1.7, "#337d72");
+      oval(ctx, x, y, 1.7, 1.7, color.detail);
     }
   }
 
@@ -313,14 +322,14 @@ const Art = (() => {
   }
 
   function bike(ctx, view) {
-    const { drop, fold, installed, angles, target, selected, moving, snap } = view;
+    const { color, drop, fold, installed, angles, target, selected, moving, snap } = view;
     ctx.save();
     oval(ctx, 429, ground + 2, 246, 10 + drop / 12, "#302f2b2b");
     ctx.translate(0, drop);
     if (fold < 1) stand(ctx, fold);
     tire(ctx, rear, angles.rear);
     tire(ctx, front, angles.front);
-    body(ctx);
+    body(ctx, color);
     if (installed.has("cog")) {
       ctx.save();
       ctx.translate(cog.x, cog.y);
@@ -339,5 +348,5 @@ const Art = (() => {
     ctx.restore();
   }
 
-  return { tau, rear, front, crank, cog, ground, bike, drawPart };
+  return { tau, rear, front, crank, cog, ground, bikeColors, bike, drawPart };
 })();

@@ -46,6 +46,7 @@
   };
   const check = '<svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>';
   const installed = new Set();
+  let colorIndex = 0;
   let phase = "crank";
   let angles = idleAngles();
   let selection = null;
@@ -125,8 +126,9 @@
       const badgeContent = done ? check : String(index + 1);
       if (badge.innerHTML !== badgeContent) badge.innerHTML = badgeContent;
     });
-    street.setAttribute("aria-label", phase === "arrived" ? "青色童车停在幼儿园校门前"
-      : phase === "riding" ? "青色童车沿路骑向幼儿园" : "支架上的青色童车，两只轮胎悬空");
+    const bikeName = Art.bikeColors[colorIndex].name + "童车";
+    street.setAttribute("aria-label", phase === "arrived" ? bikeName + "停在幼儿园校门前"
+      : phase === "riding" ? bikeName + "沿路骑向幼儿园" : "支架上的" + bikeName + "，两只轮胎悬空");
   }
 
   const clamp = (progress) => Math.max(0, Math.min(1, progress));
@@ -179,6 +181,7 @@
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     Art.bike(ctx, {
+      color: Art.bikeColors[colorIndex],
       drop, fold, installed, angles,
       target: target.hidden ? null : phase,
       selected: !!selection || !!drag?.moved,
@@ -401,6 +404,8 @@
     queueFrame();
   });
   onPress(replay, () => {
+    if (phase !== "arrived") return;
+    colorIndex = (colorIndex + 1) % Art.bikeColors.length;
     reset();
     parts[0].focus({ preventScroll: true });
   });
