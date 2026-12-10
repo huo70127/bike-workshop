@@ -1,12 +1,16 @@
 (() => {
   const W = 1200;
   const H = 460;
-  const SPIN_MS = 3400;
-  const RIDE_SETUP_MS = 1550;
+  const SPIN_MS = 5400;
+  const SPIN_RAMP_MS = 900;
+  const COAST_MS = 2100;
+  const PEDAL_SPEED = 3 * Art.tau / (SPIN_MS - SPIN_RAMP_MS / 2);
+  const RIDE_SETUP_MS = 1650;
   const RIDE_MS = 4100;
   const CAM = { x: 385, y: 432, zoom: 1.16 };
   const GATE_X = 1047;
-  const TRAVEL_SHRINK = .47;
+  const RIDE_SCALE = .53;
+  const RIDE_GROUND_Y = 414;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const modelX = (Art.rear.x + Art.front.x) / 2;
   const idleAngles = () => ({ crank: 0, cog: 0, rear: 0, front: 0, chain: 0 });
@@ -20,6 +24,8 @@
   const go = byId("go");
   const replay = byId("replay");
   const sound = byId("sound");
+  const observe = byId("observe");
+  const observeText = byId("observe-text");
   const preview = byId("drag-preview");
   const parts = [...document.querySelectorAll(".part")];
   const steps = [...document.querySelectorAll(".progress li")];
@@ -30,7 +36,7 @@
 
   const instructions = {
     crank: ["装上牙盘", "把橙色脚踏拖到车架下面。", "hand"],
-    testCrank: ["牙盘装好啦！", "转一圈，看看哪里在动。", "turn"],
+    testCrank: ["牙盘装好啦！", "转几圈，看看哪里在动。", "turn"],
     cog: ["装上小飞轮", "把小齿轮拖到后轮中间。", "hand"],
     testBefore: ["试转一下", "看一看，这次后轮会转吗？", "eye"],
     chain: ["脚踏转了，后轮为什么没转？", "想一想。再把链条套上两个齿轮。", "eye"],
@@ -86,6 +92,28 @@
     oscillator.stop(at + length);
   }
 
+  function playSnap() {
+    if (!enabledSound || !audio) return;
+    const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * .11), audio.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i += 1) {
+      const time = i / audio.sampleRate;
+      const secondTap = Math.max(0, time - .026);
+      const first = Math.min(1, time / .002) * Math.exp(-time / .015);
+      const second = Math.min(1, secondTap / .002) * Math.exp(-secondTap / .012);
+      samples[i] = (Math.random() * 2 - 1) * (.29 * first + .17 * second);
+    }
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    const filter = audio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 1100;
+    filter.Q.value = .5;
+    source.connect(filter).connect(audio.destination);
+    source.start();
+    tone(215, 0, .1, "triangle", .11);
+  }
+
   function syncUI() {
     const slot = slots[phase];
     const [title, caption, icon] = instructions[phase];
@@ -96,7 +124,8 @@
     byId("instruction-text").textContent = rolling ? "看，前轮和后轮都在转！" : caption;
     byId("tip-icon").setAttribute("href", "#icon-" + icon);
     byId("action").hidden = !canSpin;
-    byId("observe").hidden = !testing;
+    observe.hidden = !testing;
+    observeText.textContent = testing && activity.coasting ? "脚踏停了，后轮还在转" : "看看后轮";
     byId("arrival").hidden = phase !== "arrived";
     const sceneLabel = { riding: "上学路上", arrived: "幼儿园" };
     byId("scene-label").textContent = sceneLabel[phase] || "修理区";
@@ -156,13 +185,14 @@
     if (activity?.type === "ride" || phase === "arrived") {
       const elapsed = phase === "arrived" ? RIDE_SETUP_MS + RIDE_MS : now - activity.start;
       const setup = clamp(elapsed / RIDE_SETUP_MS);
+      const pullback = ease(setup);
       const roll = ease(clamp((elapsed - RIDE_SETUP_MS) / RIDE_MS));
-      zoom = reduceMotion.matches ? 1 : CAM.zoom + (1 - CAM.zoom) * ease(setup);
+      zoom = reduceMotion.matches ? 1 : CAM.zoom + (1 - CAM.zoom) * pullback;
       fold = ease(clamp(setup / .58));
       drop = (Art.ground - Art.rear.y - Art.rear.r) * ease(clamp((setup - .1) / .58));
       bikeX = modelX + (GATE_X - modelX) * roll;
-      bikeY = Art.ground - 32 * roll;
-      bikeScale = 1 - TRAVEL_SHRINK * roll;
+      bikeY = Art.ground + (RIDE_GROUND_Y - Art.ground) * pullback;
+      bikeScale = 1 + (RIDE_SCALE - 1) * pullback;
     }
 
     ctx.setTransform(width / W, 0, 0, height / H, 0, 0);
@@ -185,7 +215,7 @@
       drop, fold, installed, angles,
       target: target.hidden ? null : phase,
       selected: !!selection || !!drag?.moved,
-      moving: installed.has("chain") && (activity?.type === "spin" || !!activity?.rolling),
+      moving: installed.has("chain") && ((activity?.type === "spin" && !activity.coasting) || !!activity?.rolling),
       snap: snap && { ...snap, progress: clamp((now - snap.start) / 540) },
     });
     ctx.restore();
@@ -204,16 +234,26 @@
     frame = 0;
     if (activity?.type === "spin") {
       const { start, initial, connected, next } = activity;
-      const progress = clamp((now - start) / SPIN_MS);
-      const pedal = Art.tau * ease(progress);
+      const elapsed = Math.max(0, now - start);
+      const pedaling = Math.min(SPIN_MS, elapsed);
+      const ramp = Math.min(pedaling, SPIN_RAMP_MS);
+      const pedal = PEDAL_SPEED * (pedaling - ramp + ramp * ramp / (2 * SPIN_RAMP_MS));
       angles.crank = initial.crank + pedal;
       if (connected) {
         const travel = pedal * Art.crank.r;
+        const coast = clamp((elapsed - SPIN_MS) / COAST_MS);
+        const rearSpeed = PEDAL_SPEED * Art.crank.r / Art.cog.r;
+        // The freewheel lets the rear hub keep spinning while the drivetrain rests.
+        const coastAngle = rearSpeed * COAST_MS * coast * (1 - coast / 2);
         angles.chain = initial.chain + travel;
         angles.cog = initial.cog + travel / Art.cog.r;
-        angles.rear = initial.rear + travel / Art.cog.r;
+        angles.rear = initial.rear + travel / Art.cog.r + coastAngle;
+        if (coast > 0 && !activity.coasting) {
+          activity.coasting = true;
+          syncUI();
+        }
       }
-      if (progress === 1) {
+      if (elapsed >= SPIN_MS + (connected ? COAST_MS : 0)) {
         activity = null;
         phase = next;
         syncUI();
@@ -221,9 +261,8 @@
     } else if (activity?.type === "ride") {
       const { start, initial } = activity;
       const progress = clamp((now - start - RIDE_SETUP_MS) / RIDE_MS);
-      const roll = ease(progress);
-      // Integrate travel / wheel radius as the bike gets smaller with distance.
-      const tire = -(GATE_X - modelX) / (Art.rear.r * TRAVEL_SHRINK) * Math.log(1 - TRAVEL_SHRINK * roll);
+      const distance = (GATE_X - modelX) * ease(progress);
+      const tire = distance / (Art.rear.r * RIDE_SCALE);
       if (progress > 0 && !activity.rolling) {
         activity.rolling = true;
         syncUI();
@@ -272,8 +311,7 @@
     phase = { crank: "testCrank", cog: "testBefore", chain: "testAfter" }[part];
     selection = null;
     snap = { ...slots[part], start: performance.now() };
-    tone(560, 0, .095, "triangle", .19);
-    tone(940, .035, .08, "triangle", .09);
+    playSnap();
     syncUI();
     queueFrame();
   }

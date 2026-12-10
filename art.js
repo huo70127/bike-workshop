@@ -7,13 +7,13 @@ const Art = (() => {
   const ground = 446;
   const ink = "#29423c";
   const bikeColors = [
-    { name: "红色", paint: "#dd5155", highlight: "#ffaba0", detail: "#a72f43" },
-    { name: "橙色", paint: "#ef882f", highlight: "#ffd19b", detail: "#aa4d23" },
-    { name: "黄色", paint: "#edc43c", highlight: "#fff0a5", detail: "#927017" },
     { name: "绿色", paint: "#4aaa5e", highlight: "#ade3a4", detail: "#276d44" },
     { name: "蓝色", paint: "#2e9fd6", highlight: "#a0e3ff", detail: "#186689" },
     { name: "靛色", paint: "#525bbe", highlight: "#b6c0fc", detail: "#343a89" },
     { name: "紫色", paint: "#a355c4", highlight: "#e9bafa", detail: "#70348c" },
+    { name: "红色", paint: "#dd5155", highlight: "#ffaba0", detail: "#a72f43" },
+    { name: "橙色", paint: "#ef882f", highlight: "#ffd19b", detail: "#aa4d23" },
+    { name: "黄色", paint: "#edc43c", highlight: "#fff0a5", detail: "#927017" },
   ];
 
   function fill(ctx, path, color, outline, width = 3) {
@@ -144,30 +144,49 @@ const Art = (() => {
 
   function gear(ctx, radius, teeth, angle, big) {
     ctx.save();
-    ctx.rotate(angle);
     const points = new Path2D();
     for (let tooth = 0; tooth < teeth; tooth += 1) {
       [0, 0.22, 0.51, 0.73].forEach((fraction, index) => {
-        const a = (tooth + fraction) * tau / teeth;
+        const a = (tooth + fraction) * tau / teeth + angle;
         const r = radius - (index === 0 || index === 3 ? 5 : 0);
         if (tooth === 0 && index === 0) points.moveTo(r * Math.cos(a), r * Math.sin(a));
         else points.lineTo(r * Math.cos(a), r * Math.sin(a));
       });
     }
     points.closePath();
-    ctx.fillStyle = big ? "#757d6f" : "#667a6a";
+    // Keep the reflected light in scene coordinates as the teeth turn.
+    const rim = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    rim.addColorStop(0, "#f4f9fc");
+    rim.addColorStop(.36, "#bdcbd4");
+    rim.addColorStop(.69, "#52636f");
+    rim.addColorStop(1, "#b2c4cc");
+    ctx.fillStyle = rim;
     ctx.fill(points);
-    ctx.strokeStyle = "#36423a";
+    ctx.strokeStyle = "#303c44";
     ctx.lineWidth = big ? 2.7 : 2;
     ctx.stroke(points);
-    oval(ctx, 0, 0, radius - 8, radius - 8, "#c6cbbb", "#f1e9ce", 2);
+
+    const faceRadius = radius - 8;
+    const face = ctx.createLinearGradient(-faceRadius, -faceRadius, faceRadius, faceRadius);
+    face.addColorStop(0, "#8397a4");
+    face.addColorStop(.33, "#f3f9fb");
+    face.addColorStop(.51, "#c6d3db");
+    face.addColorStop(.72, "#8499a7");
+    face.addColorStop(1, "#dde8ed");
+    oval(ctx, 0, 0, faceRadius, faceRadius, face, "#536773", 1.7);
+    trace(ctx, currentCircle(0, 0, faceRadius - 2.2), "#e7f3f5a8", 1.1);
     for (let i = 0; i < (big ? 5 : 4); i += 1) {
-      const a = i * tau / (big ? 5 : 4);
+      const a = i * tau / (big ? 5 : 4) + angle;
       const offset = radius * (big ? .56 : .47);
-      oval(ctx, Math.cos(a) * offset, Math.sin(a) * offset, big ? 8 : 3.1, big ? 8 : 3.1,
-        "#657569", "#53685e", 1);
+      const holeX = Math.cos(a) * offset;
+      const holeY = Math.sin(a) * offset;
+      const hole = big ? 8 : 3.1;
+      oval(ctx, holeX, holeY + 1, hole, hole, "#dfeaf0");
+      oval(ctx, holeX, holeY, hole, hole, "#435359", "#354248", 1);
     }
-    oval(ctx, 0, 0, big ? 9 : 5, big ? 9 : 5, "#ebe7ce", ink, 2);
+    const hub = big ? 9 : 5;
+    oval(ctx, 0, 0, hub, hub, "#cad9e1", "#3d4b53", 2);
+    oval(ctx, -1, -1, hub / 2.2, hub / 2.2, "#6c8290");
     ctx.restore();
   }
 
@@ -175,10 +194,10 @@ const Art = (() => {
     gear(ctx, crank.r, 23, angle, true);
     ctx.save();
     ctx.rotate(angle);
-    stroke(ctx, "M0 0 L24 54", "#353f36", 14);
-    stroke(ctx, "M0 0 L24 54", "#d2d4be", 9);
-    stroke(ctx, "M-1 -1 L22 51", "#f3edd4", 2);
-    oval(ctx, 0, 0, 5, 5, "#6c8376", ink, 1.8);
+    stroke(ctx, "M0 0 L24 54", "#35424a", 14);
+    stroke(ctx, "M0 0 L24 54", "#a7bbc8", 9);
+    stroke(ctx, "M-1 -1 L22 51", "#ecf7f9", 2.5);
+    oval(ctx, 0, 0, 5, 5, "#657c8a", "#3b4a52", 1.8);
     ctx.translate(24, 54);
     ctx.rotate(-angle);
     fill(ctx, "M-21 -6 Q-20 -11 -15 -11 H20 Q26 -10 26 -4 V5 Q25 10 20 10 H-17 Q-23 9 -23 5Z",
@@ -231,6 +250,13 @@ const Art = (() => {
 
   const installedChain = makeChain(cog, crank);
   const looseChain = makeChain({ x: -53, y: 0, r: 23 }, { x: 53, y: 0, r: 23 });
+  const linkPlate = new Path2D("M-2.9 -3 Q-5 -3 -5 0 T-2.9 3 H2.9 Q5 3 5 0 T2.9 -3 Z");
+  const linkRidge = new Path2D("M-2.8 -1.8 H2.8");
+  const linkPins = new Path2D();
+  for (const x of [-2.5, 2.5]) {
+    linkPins.moveTo(x + 1.1, .65);
+    linkPins.arc(x, .65, 1.1, 0, tau);
+  }
 
   function trace(ctx, path, color, width) {
     ctx.strokeStyle = color;
@@ -239,8 +265,8 @@ const Art = (() => {
   }
 
   function drawChain(ctx, chain, travel = 0, moving = false) {
-    trace(ctx, chain.path, "#303932", 10);
-    trace(ctx, chain.path, "#798474", 6);
+    trace(ctx, chain.path, "#2b343b", 10);
+    trace(ctx, chain.path, "#6e828f", 7);
     const links = Math.round(chain.length / 9.2);
     for (let index = 0; index < links; index += 1) {
       let distance = (index * chain.length / links + travel) % chain.length;
@@ -250,9 +276,13 @@ const Art = (() => {
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(angle);
-          const color = moving && index % 6 < 2 ? "#ffd164" : index % 2 ? "#d5d6bb" : "#a3ae9e";
-          stroke(ctx, "M-2.5 0 L2.5 0", color, 4);
-          oval(ctx, 0, 0, .85, .85, "#526354");
+          const bright = moving && index % 6 < 2;
+          ctx.fillStyle = bright ? "#e6cb83" : index % 2 ? "#bbcad3" : "#93a9b7";
+          ctx.fill(linkPlate);
+          trace(ctx, linkPlate, "#475763", .8);
+          trace(ctx, linkRidge, bright ? "#fff1b8" : "#edf5f9", 1.2);
+          ctx.fillStyle = "#4c606f";
+          ctx.fill(linkPins);
           ctx.restore();
           break;
         }
