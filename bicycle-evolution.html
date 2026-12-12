@@ -150,31 +150,42 @@ const riders=[
  {skin:'#e8ba91',shade:'#be8765',hair:'#594032',hairLight:'#8b664a',shirt:'#dca64e',shirtLight:'#f2cd79',pants:'#54718d',far:'#8398a7',shoe:'#654a3e',sole:'#f7ebd2'}
 ];
 let riderStyle=0;
-const STRIDE=96, STANCE=.56;
+const STRIDE=108, STANCE=.47;
 function gait(v,a){
   const t=((a/TAU)%1+1)%1;
-  let x,y,angle,contact;
+  let x,lift,angle,contact;
+  // Ground stroke: the planted shoe travels backward at road speed.
+  // Return stroke: the foot lifts, the knee bends, and the shoe comes forward.
   if(t<STANCE){
     const u=t/STANCE;
-    x=STRIDE*(.5-u); y=0; angle=.26*u*u; contact=true;
+    x=STRIDE*(.5-u);
+    lift=0;
+    angle=-.12*(1-smooth(Math.min(1,u/.23)))+.36*smooth(clamp((u-.65)/.35,0,1));
+    contact=true;
   }else{
     const u=(t-STANCE)/(1-STANCE), k=-(1-STANCE)/STANCE;
-    // Hermite swing with matching horizontal velocity at both contact boundaries.
-    const q=u*u*(3-2*u)+k*(2*u*u*u-3*u*u+u);
-    x=STRIDE*(q-.5); y=-48*Math.sin(Math.PI*u)**2;
-    angle=.26*(1-u)-.36*Math.sin(Math.PI*u); contact=false;
+    const q=smooth(u)+k*(2*u*u*u-3*u*u+u);
+    x=STRIDE*(q-.5);
+    lift=31*Math.sin(Math.PI*u)**2;
+    angle=mix(.36,-.12,smooth(u))-.18*Math.sin(Math.PI*u);
+    contact=false;
   }
-  return {foot:[v.sx+9+x,G-10+y],angle,contact};
+  // Rotate the shoe about the heel/toe contact, rather than through the ground.
+  const bottom=5*Math.cos(angle)+Math.max(-9*Math.sin(angle),23*Math.sin(angle))+1.5;
+  return {foot:[v.sx+5+x,G-bottom-lift],angle,contact};
 }
-function feet(v,a){
-  const push=gait(v,a), pd=[v.cx+Math.cos(a)*28,v.cy+Math.sin(a)*28-8];
-  return {foot:[mix(push.foot[0],pd[0],v.pedal),mix(push.foot[1],pd[1],v.pedal)],angle:mix(push.angle,0,v.pedal),contact:push.contact};
+function feet(v,a,far=false){
+  const push=gait(v,a),pd=[v.cx+Math.cos(a)*28,v.cy+Math.sin(a)*28-8];
+  return {foot:[mix(push.foot[0]+(far?-5:0),pd[0],v.pedal),mix(push.foot[1],pd[1],v.pedal)],angle:mix(push.angle,0,v.pedal),contact:push.contact};
 }
-function riderHip(v){return [v.sx+1+(1-v.pedal)*3*Math.sin(phase*2),v.sy-12-(1-v.pedal)*3*(.5+.5*Math.cos(phase*2))]}
+function riderHip(v){return [v.sx+1+(1-v.pedal)*1.5*Math.sin(phase*2),v.sy-12-(1-v.pedal)*1.5*(.5+.5*Math.cos(phase*2))]}
+
 function leg(hip,pose,far){
   const foot=pose.foot, angle=pose.angle, pal=riders[riderStyle];
   const dx=foot[0]-hip[0],dy=foot[1]-hip[1],d=Math.max(1,Math.hypot(dx,dy));
-  const scale=Math.max(1,(d+4)/184),l1=88*scale,l2=96*scale;
+  // Keep the legs nearly straight during push-off, with a forward-facing knee.
+  const base1=mix(81,88,view.pedal),base2=mix(86,96,view.pedal);
+  const scale=Math.max(1,(d+0.6)/(base1+base2)),l1=base1*scale,l2=base2*scale;
   const along=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-along*along));
   const knee=[hip[0]+dx/d*along+dy/d*h,hip[1]+dy/d*along-dx/d*h];
   line([hip,knee,foot],far?'#526367':'#3d5056',21);
@@ -188,15 +199,16 @@ function leg(hip,pose,far){
 function pushDust(v,a){
   if(v.pedal>.98)return;
   const t=((a/TAU)%1+1)%1;
-  if(t<.30||t>STANCE+.10)return;
-  const u=(t-.30)/(STANCE+.10-.30),x=v.sx+9+STRIDE*(.5-.30/STANCE)-STRIDE*(t-.30)/STANCE;
-  ctx.save();ctx.globalAlpha=(1-v.pedal)*Math.sin(Math.PI*u)*.7;
-  ellipse(x-18,G-3,9+u*8,3,'#b79d73');
-  ellipse(x-31-18*u,G-6-u*6,5+u*5,3,'#c7ad87');
+  const p=gait(v,a);
+  if(t<STANCE-.10||t>STANCE+.07)return;
+  const u=(t-(STANCE-.10))/.17;
+  ctx.save();ctx.globalAlpha=(1-v.pedal)*Math.sin(Math.PI*u)*.42;
+  ellipse(p.foot[0]-17,G-2,7+u*6,2.5,'#b79d73');
+  ellipse(p.foot[0]-28-10*u,G-4-u*4,4+u*3,2,'#c7ad87');
   ctx.restore();
 }
 function riderBody(v,mood='normal'){
-  const pal=riders[riderStyle],hip=riderHip(v),lean=10+(1-v.pedal)*(7+3*Math.cos(phase*2));
+  const pal=riders[riderStyle],hip=riderHip(v),lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2));
   const waist=[hip[0]+lean*.55,hip[1]-34],shoulder=[hip[0]+lean+12,hip[1]-70],neck=[shoulder[0]+4,shoulder[1]-8];
   const head=[neck[0]+8,neck[1]-25],hand=[v.hx-5,v.hy-5],elbow=[mix(shoulder[0],hand[0],.49),mix(shoulder[1],hand[1],.52)+15];
   // A softly shaped jacket, collar and bent arm instead of a stick torso.
@@ -221,8 +233,8 @@ function riderBody(v,mood='normal'){
   }else if(riderStyle===1){
     ctx.beginPath();ctx.moveTo(-22,-22);ctx.quadraticCurveTo(-38,-5,-25,23);ctx.quadraticCurveTo(-12,30,-5,12);ctx.lineTo(3,-23);ctx.closePath();ctx.fillStyle=pal.hair;ctx.fill();
   }
-  // Three-quarter side profile, round cheek and small forward-facing nose.
-  ctx.beginPath();ctx.moveTo(-22,-10);ctx.bezierCurveTo(-24,-27,-8,-34,8,-28);ctx.bezierCurveTo(25,-24,27,-12,25,-3);ctx.quadraticCurveTo(34,4,26,8);ctx.bezierCurveTo(26,23,9,31,-7,26);ctx.bezierCurveTo(-23,23,-28,8,-22,-10);ctx.closePath();ctx.fillStyle=pal.skin;ctx.fill();ctx.strokeStyle=pal.shade;ctx.lineWidth=1.4;ctx.stroke();
+  // Strict right-facing profile: one visible eye and one visible ear.
+  ctx.beginPath();ctx.moveTo(-22,-10);ctx.bezierCurveTo(-24,-27,-8,-34,8,-28);ctx.bezierCurveTo(23,-25,25,-15,24,-5);ctx.quadraticCurveTo(24,-1,31,4);ctx.quadraticCurveTo(33,7,25,9);ctx.quadraticCurveTo(27,13,23,16);ctx.bezierCurveTo(21,24,8,29,-7,26);ctx.bezierCurveTo(-23,23,-28,8,-22,-10);ctx.closePath();ctx.fillStyle=pal.skin;ctx.fill();ctx.strokeStyle=pal.shade;ctx.lineWidth=1.4;ctx.stroke();
   ellipse(-17,5,6,8,pal.skin);curve([-18,3],[-15,-1],[-12,4],[-16,7],pal.shade,1.5);
   ctx.beginPath();ctx.moveTo(-26,3);ctx.bezierCurveTo(-34,-13,-22,-35,-4,-35);ctx.bezierCurveTo(13,-38,30,-25,27,-12);ctx.quadraticCurveTo(17,-13,9,-22);ctx.quadraticCurveTo(-4,-6,-16,-8);ctx.lineTo(-19,3);ctx.closePath();ctx.fillStyle=pal.hair;ctx.fill();
   curve([-21,-15],[-12,-28],[1,-30],[10,-25],pal.hairLight,2.5);
@@ -234,20 +246,25 @@ function riderBody(v,mood='normal'){
     curve([-7,-38],[-1,-35],[3,-28],[4,-21],'#9aafc1',2);
   }
   const startled=mood==='impact'||mood==='topple';
+  // All expressions use a single visible eye, including the fall.
   if(mood==='fallen'){
-    for(const x of [1,18]){line([[x-3,-5],[x+3,3]],pal.hair,2.4);line([[x+3,-5],[x-3,3]],pal.hair,2.4);}
-    curve([7,17],[10,13],[16,13],[20,16],'#a36256',2.2);
+    curve([9,-1],[12,4],[16,4],[20,0],pal.hair,2.5);
+    curve([17,17],[20,13],[22,13],[24,16],'#a36256',2.2);
   }else{
     const blink=!startled&&Math.sin(phase*.47)>.996;
-    for(const x of [0,18]){
-      const h=startled?6.5:5;
-      if(blink){line([[x-3,0],[x+4,0]],pal.hair,2);continue;}
-      ellipse(x,0,x===0?4.8:4,h,'#fff9ee');ellipse(x+1.5,.5,2.6,startled?3.4:3.6,'#40342f');circle(x+.6,-1.5,1,'#fff9ee');
-      curve([x-4,-9],[x-1,-11],[x+2,-11],[x+5,-9],pal.hair,1.7);
+    const x=14,y=-1;
+    if(blink){curve([9,y],[12,y+3],[17,y+3],[20,y],pal.hair,2);}
+    else{
+      const h=startled?7:5.8;
+      ellipse(x,y,5.1,h,'#fff9ee');
+      ellipse(x+1.8,y+.4,2.9,startled?4:3.9,'#40342f');
+      circle(x+.8,y-1.7,1.1,'#fff9ee');
+      curve([9,y-h],[12,y-h-1],[17,y-h-1],[19,y-h+1],pal.hair,1.35);
     }
-    ellipse(4,10,6,3.3,'#e8a18a');
-    if(startled){ellipse(15,16,5.8,6.5,'#9d6256');ellipse(15,19,3.3,1.7,'#e8a18a');}
-    else {curve([10,15],[14,19],[19,19],[22,14],'#9b6256',2);curve([12,16],[15,18],[18,18],[20,16],'#fff1de',1.5);}
+    curve([9,-11],[12,startled?-15:-13],[17,startled?-15:-13],[20,-10],pal.hair,1.9);
+    ellipse(8,9,6,3.2,'#e8a18a');
+    if(startled){ellipse(22,15,3.8,5.2,'#9d6256');}
+    else {curve([16,14],[19,17],[22,17],[24,13],'#9b6256',1.9);}
   }
   ctx.restore();
 }
@@ -285,7 +302,7 @@ function drawBike(v){
   }
 
   pushDust(v,phase); pushDust(v,phase+Math.PI);
-  leg(hip,feet(v,phase+Math.PI),true);
+  leg([hip[0]-3*(1-v.pedal),hip[1]],feet(v,phase+Math.PI,true),true);
   pedal(v,phase+Math.PI,true);
   wheel(...R,v.rr,rearA,v.wood);
   wheel(F[0],F[1],v.fr,frontA,v.wood);
@@ -431,7 +448,7 @@ function frame(now){
   }
   view=pose();
   if(!paused){
-    const cadence=mix(4.5,2.15,view.pedal);
+    const cadence=mix(3.65,2.15,view.pedal);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
     const speed=mix(STRIDE*cadence/(TAU*STANCE),drivenSpeed,view.pedal);
