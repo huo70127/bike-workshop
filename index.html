@@ -7,8 +7,16 @@
   <title>自行车修理铺</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preload" as="image" href="assets/bike-prototype.jpg">
-  <script defer src="art.js?v=workshop-4"></script>
-  <script defer src="game.js?v=workshop-4"></script>
+  <style>
+    .target{opacity:0}
+    .target:focus-visible{opacity:1;outline:2px solid #587c65}
+    .part:not(:disabled){background:#eef3e8;border-color:#7e9e7e;box-shadow:0 2px 0 #c5d2bd}
+    .part:not(:disabled):hover,.part[aria-pressed="true"]{background:#e1edda}
+    .go{background:#2d7655;color:#fffef5;box-shadow:0 3px 0 #22553e}
+    .version-link{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:13px}
+  </style>
+  <script defer src="art-v2.js?v=free-2"></script>
+  <script defer src="game-v2.js?v=free-2"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -57,7 +65,7 @@
       </button>
     </header>
 
-    <nav aria-label="课堂演示入口" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 10px"><a href="workshop-v2.html" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #7e9e7e;border-radius:12px;background:#e6efde;color:#36554a;text-decoration:none;font-weight:700;font-size:13px">新版 · 自由装配 →</a><a href="bicycle-evolution.html" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:13px"><svg class="icon" style="width:20px;height:20px"><use href="#icon-bike"/></svg>自行车的四次变身 →</a></nav>
+    <nav aria-label="课堂演示入口" style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 10px"><a href="bicycle-evolution.html" style="display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:13px"><svg class="icon" style="width:20px;height:20px"><use href="#icon-bike"/></svg>自行车的四次变身 →</a></nav>
     <section class="scene" id="scene" aria-label="童车和幼儿园街景">
       <canvas id="street" width="1200" height="460" role="img" aria-label="支架上的绿色童车，两只轮胎悬空"></canvas>
       <span class="scene-label"><svg class="icon"><use href="#icon-wrench"/></svg><span id="scene-label">修理区</span></span>
@@ -93,11 +101,11 @@
         <span class="instruction-icon"><svg class="icon"><use id="tip-icon" href="#icon-hand"/></svg></span>
         <div class="instruction-copy" role="status" aria-atomic="true">
           <h2 id="instruction-title">装上牙盘</h2>
-          <p id="instruction-text">把橙色脚踏拖到车架下面。</p>
+          <p id="instruction-text">选一个零件，试着装上去。</p>
         </div>
         <div class="action" id="action" hidden>
-          <button class="primary" type="button" id="spin"><svg class="icon"><use href="#icon-turn"/></svg> 转一下</button>
-          <button class="primary go" type="button" id="go" hidden>出发 <svg class="icon"><use href="#icon-arrow"/></svg></button>
+          <button class="primary" type="button" id="spin" hidden><svg class="icon"><use href="#icon-turn"/></svg> 转一下</button>
+          <button class="primary go" type="button" id="go" hidden>落地 <svg class="icon"><use href="#icon-arrow"/></svg></button>
         </div>
       </section>
     </div>
