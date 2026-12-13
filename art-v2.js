@@ -383,22 +383,25 @@ const Art = (() => {
   }
 
   const entry = sampleLoop(chainEntry);
-  const tailKnots = [[0,0],[-30,-3],[-54,-29],[-36,-65],[20,-79],
-    [79,-70],[116,-39],[107,-6],[70,5],[46,-19],[70,-48],
-    [126,-64],[180,-49],[196,-11],[169,18],[126,21],[106,43],[151,65],[206,55]];
-  // Catmull-Rom sampling + cumulative lengths for the flexible free tail.
-  const tailSamples = [{x:0,y:0,d:0}];
-  for(let i=0;i<tailKnots.length-1;i++){
-    const a=tailKnots[Math.max(0,i-1)], b=tailKnots[i],
-      c=tailKnots[i+1], d=tailKnots[Math.min(tailKnots.length-1,i+2)];
-    for(let k=1;k<=16;k++){
-      const t=k/16, t2=t*t,t3=t2*t;
-      const xy=[0,1].map(j=>.5*((2*b[j])+(-a[j]+c[j])*t+
-        (2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(-a[j]+3*b[j]-3*c[j]+d[j])*t3));
-      const p=tailSamples[tailSamples.length-1];
-      tailSamples.push({x:xy[0],y:xy[1],d:p.d+Math.hypot(xy[0]-p.x,xy[1]-p.y)});
-    }
+  // A single open, flat spiral: the outside end feeds into the chainring,
+  // while the rest stays neatly coiled. No overlapping turns or closed loops.
+  const coilTurns=1.75, outer=70, inner=25;
+  const rawCoil=[];
+  for(let k=0;k<=720;k++){
+    const t=k/720, theta=Math.PI+t*coilTurns*tau, r=outer+(inner-outer)*t;
+    rawCoil.push({x:outer+r*Math.cos(theta),y:r*Math.sin(theta)});
   }
+  const coilLength=rawCoil.slice(1).reduce((sum,p,j)=>sum+Math.hypot(p.x-rawCoil[j].x,p.y-rawCoil[j].y),0);
+  const coilScale=installedChain.length/coilLength;
+  const tailSamples=[{x:0,y:0,d:0}];
+  for(let k=1;k<rawCoil.length;k++){
+    const p=rawCoil[k],prev=tailSamples[k-1],x=p.x*coilScale,y=p.y*coilScale;
+    tailSamples.push({x,y,d:prev.d+Math.hypot(x-prev.x,y-prev.y)});
+  }
+  const coilCenter={
+    x:(Math.min(...tailSamples.map(p=>p.x))+Math.max(...tailSamples.map(p=>p.x)))/2,
+    y:(Math.min(...tailSamples.map(p=>p.y))+Math.max(...tailSamples.map(p=>p.y)))/2
+  };
   function sampleTail(distance){
     const d=Math.max(0,Math.min(distance,tailSamples[tailSamples.length-1].d));
     let l=0,r=tailSamples.length-1;
@@ -448,8 +451,11 @@ const Art = (() => {
     } else if (part === "cog") {
       gear(ctx, 36, 13, 0, false);
     } else {
-      // Open chain, with its leading link at the pointer center.
-      ctx.scale(.40,.40);
+      // Center the coil in the tray, but keep its outer end under the
+      // pointer while dragging so the leading link snaps to the chainring.
+      const dragging=canvas.id==="drag-preview";
+      ctx.scale(dragging?.70:.84,dragging?.70:.84);
+      if(!dragging)ctx.translate(-coilCenter.x,-coilCenter.y);
       drawOpenChain(ctx, sampleTail);
     }
     ctx.restore();
