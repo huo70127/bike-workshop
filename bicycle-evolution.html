@@ -6,7 +6,7 @@
 </style></head><body><main><header><div><div class="eyebrow">小小发明家 · 交通工具</div><h1>自行车的四次变身</h1></div><p class="sub">1817 — 1880s · 点击车子，看看下一次发明</p></header>
 <nav class="timeline" aria-label="历史阶段"><button class="step active" data-i="0"><b>01 木马车</b><small>1817</small></button><button class="step" data-i="1"><b>02 脚踏前轮车</b><small>1860s</small></button><button class="step" data-i="2"><b>03 高轮车</b><small>1870s</small></button><button class="step" data-i="3"><b>04 安全自行车</b><small>1880s</small></button></nav>
 <section class="stage"><canvas id="scene" width="1000" height="560" role="button" tabindex="0" aria-label="点击自行车，变成下一种自行车"></canvas><div class="stage-head"><div class="year" id="year">1817</div><div class="stage-name" id="name">木马车 / 德莱斯车</div></div><div class="hint" id="hint">☞ 点一下车子</div></section>
-<div class="bottom"><div class="info" aria-live="polite"><h2 id="headline">用脚蹬地，才能向前！</h2><p id="desc">没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。</p></div><div class="controls"><button class="minor" id="reset" aria-label="重新开始">↺</button><button class="minor" id="pause" aria-label="暂停骑行">Ⅱ</button><button class="minor" id="stumble" aria-label="演示高轮车被石头绊倒" hidden>绊倒演示</button><button class="next" id="next">下一次发明 →</button></div></div><div class="question"><strong>想一想</strong><span id="question">如果不想一直用脚蹬地，能在车上加一个什么东西？</span></div><div class="rider-options" role="group" aria-label="骑手造型"><span>换个小骑手：</span><button class="rider-choice" data-rider="0" aria-pressed="true">小马尾</button><button class="rider-choice" data-rider="1" aria-pressed="false">短发探险家</button><button class="rider-choice" data-rider="2" aria-pressed="false">小邮差</button></div><div class="legend">教学示意动画 · 橙色高亮表示新出现或正在改变的机械结构</div><a href="./" style="display:inline-block;margin-top:12px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:14px">← 返回自行车修理铺</a></main>
+<div class="bottom"><div class="info" aria-live="polite"><h2 id="headline">用脚蹬地，才能向前！</h2><p id="desc">没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。</p></div><div class="controls"><button class="minor" id="reset" aria-label="重新开始">↺</button><button class="minor" id="pause" aria-label="暂停骑行">Ⅱ</button><button class="minor" id="stumble" aria-label="演示高轮车被石头绊倒" hidden>绊倒演示</button><button class="next" id="next">下一次发明 →</button></div></div><div class="question"><strong>想一想</strong><span id="question">如果不想一直用脚蹬地，能在车上加一个什么东西？</span></div><div class="legend">教学示意动画 · 橙色高亮表示新出现或正在改变的机械结构</div><a href="./" style="display:inline-block;margin-top:12px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:14px">← 返回自行车修理铺</a></main>
 
 <script>
 (()=>{
@@ -149,7 +149,7 @@ const riders=[
  {skin:'#f0c9a1',shade:'#c78e71',hair:'#433b34',hairLight:'#6d5945',shirt:'#669f86',shirtLight:'#91c3a4',pants:'#485f88',far:'#7185a1',shoe:'#514d48',sole:'#eee6d7'},
  {skin:'#e8ba91',shade:'#be8765',hair:'#594032',hairLight:'#8b664a',shirt:'#dca64e',shirtLight:'#f2cd79',pants:'#54718d',far:'#8398a7',shoe:'#654a3e',sole:'#f7ebd2'}
 ];
-let riderStyle=0;
+const riderStyle=2;
 const STRIDE=108, STANCE=.47;
 function gait(v,a){
   const t=((a/TAU)%1+1)%1;
@@ -486,10 +486,6 @@ canvas.addEventListener('click',handleSceneAction);
 canvas.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); handleSceneAction(); } });
 $('next').onclick=next; $('reset').onclick=reset; $('pause').onclick=()=>{ if(stumbleState!=='fallen'){ paused=!paused; syncPauseButton(); } }; $('stumble').onclick=toggleStumble;
 document.querySelectorAll('.step').forEach(el=>el.onclick=()=>go(+el.dataset.i));
-document.querySelectorAll('.rider-choice').forEach(el=>el.onclick=()=>{
-  riderStyle=Number(el.dataset.rider);
-  document.querySelectorAll('.rider-choice').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
-});
 syncPauseButton(); updateUI(); requestAnimationFrame(frame);
 })();
 
