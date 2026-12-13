@@ -41,7 +41,7 @@
 
   const instructions = {
     crank: ["修好自行车", "选一个零件，试着装上去。", "hand"],
-    cog: ["牙盘转起来啦！", "接下来试试另一个零件。", "eye"],
+    cog: ["牙盘装好啦！", "接下来试试另一个零件。", "eye"],
     chain: ["咦，后轮还是不动？", "想一想，还缺什么？", "eye"],
     threading: ["链条正在安装", "观察它怎样绕过两个齿轮。", "eye"],
     ready: ["后轮跟着转啦！", "现在让车轮落到地上吧。", "check"],
@@ -65,6 +65,7 @@
   let snap = null;
   let frame = 0;
   let lastTick = 0;
+  let crankStartAt = Infinity;
   let enabledSound = true;
   let audio = null;
 
@@ -242,6 +243,7 @@
     frame = 0;
     const dt = lastTick ? Math.min(50, Math.max(0, now - lastTick)) : 0;
     lastTick = now;
+    const driveDt = Math.min(dt,Math.max(0,now-crankStartAt));
     // Crank keeps moving throughout the assembly. The rear stays still until
     // the chain has completely closed, not merely touched either sprocket.
     function drive(delta, connected) {
@@ -254,7 +256,7 @@
       }
     }
     if (activity?.type === "thread") {
-      const delta=PEDAL_SPEED*dt;
+      const delta=PEDAL_SPEED*driveDt;
       drive(delta,false);
       activity.travel=Math.min(Art.chainLength,activity.travel+delta*Art.crank.r);
       if(activity.travel>=Art.chainLength){
@@ -286,7 +288,7 @@
         syncUI();replay.focus({preventScroll:true});
       }
     } else if(installed.has("crank") && phase!=="arrived"){
-      drive(PEDAL_SPEED*dt,installed.has("chain"));
+      drive(PEDAL_SPEED*driveDt,installed.has("chain"));
     }
     render(now);
     if(activity || (installed.has("crank") && phase!=="arrived"))queueFrame();
@@ -303,6 +305,7 @@
     phase = "crank";
     angles = idleAngles();
     lastTick = 0;
+    crankStartAt = Infinity;
     selection = null;
     drag = null;
     activity = null;
@@ -321,6 +324,7 @@
       activity={type:"thread",start:performance.now(),travel:0};
     }else{
       installed.add(part);
+      if(part==="crank")crankStartAt=performance.now()+1000;
       phase=part==="crank"?"cog":"chain";
     }
     syncUI();
