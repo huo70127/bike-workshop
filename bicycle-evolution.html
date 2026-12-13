@@ -208,7 +208,7 @@ function pushDust(v,a){
   ctx.restore();
 }
 function riderBody(v,mood='normal'){
-  const pal=riders[riderStyle],hip=riderHip(v),lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2));
+  const pal=riders[riderStyle],hip=riderHip(v),fatigue=mood==='normal'?1-v.pedal:0,lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2))+fatigue*4;
   const waist=[hip[0]+lean*.55,hip[1]-34],shoulder=[hip[0]+lean+12,hip[1]-70],neck=[shoulder[0]+4,shoulder[1]-8];
   const head=[neck[0]+8,neck[1]-25],hand=[v.hx-5,v.hy-5],elbow=[mix(shoulder[0],hand[0],.49),mix(shoulder[1],hand[1],.52)+15];
   // A softly shaped jacket, collar and bent arm instead of a stick torso.
@@ -223,7 +223,7 @@ function riderBody(v,mood='normal'){
   const sleeve=[mix(shoulder[0],elbow[0],.45),mix(shoulder[1],elbow[1],.45)];
   line([shoulder,sleeve],pal.shirt,17);line([sleeve,[sleeve[0]+2,sleeve[1]+1]],pal.shirtLight,15);
   circle(hand[0],hand[1],6.3,pal.skin,pal.shade,1.3);
-  ctx.save();ctx.translate(...head);ctx.rotate((1-v.pedal)*.025*Math.sin(phase*2));
+  ctx.save();ctx.translate(...head);ctx.rotate((1-v.pedal)*.025*Math.sin(phase*2)+fatigue*.055);
   // Hair silhouette behind the head, each style shares the same facial geometry.
   if(riderStyle===0){
     const swing=3*Math.sin(phase*1.6);
@@ -258,16 +258,27 @@ function riderBody(v,mood='normal'){
     const x=14,y=-1;
     if(blink){curve([9,y],[12,y+3],[17,y+3],[20,y],pal.hair,2);}
     else{
-      const h=startled?8.5:5.8;
+      const h=startled?8.5:mix(5.8,3.8,fatigue);
       ellipse(x,y,5.1,h,'#fff9ee');
-      ellipse(x+1.8,y+.4,2.9,startled?4:3.9,'#40342f');
+      ellipse(x+1.8,y+.4,2.9,startled?4:mix(3.9,2.5,fatigue),'#40342f');
       circle(x+.8,y-1.7,1.1,'#fff9ee');
       curve([9,y-h],[12,y-h-1],[17,y-h-1],[19,y-h+1],pal.hair,1.35);
     }
-    curve([9,-11],[12,startled?-15:-13],[17,startled?-15:-13],[20,-10],pal.hair,1.9);
+    curve([9,-11-fatigue*2],[12,startled?-15:mix(-13,-14,fatigue)],[17,startled?-15:mix(-13,-8,fatigue)],[20,-10+fatigue*3],pal.hair,1.9+fatigue*.4);
     ellipse(8,9,6,3.2,'#e8a18a');
     if(startled){ellipse(22,15,3.8,5.2,'#9d6256');}
-    else {curve([16,14],[19,17],[22,17],[24,13],'#9b6256',1.9);}
+    else {
+      if(fatigue>0){ctx.save();ctx.globalAlpha=fatigue;ellipse(8,9,7,4,'#ed8f7a');ellipse(21,15,3.8,2.5+1.8*(.5+.5*Math.sin(phase*2)),'#a36256');ctx.restore();}
+      if(fatigue<1){ctx.save();ctx.globalAlpha=1-fatigue;curve([16,14],[19,17],[22,17],[24,13],'#9b6256',1.9);ctx.restore();}
+    }
+    // A small animated sweat drop makes the effort readable at classroom scale.
+    if(fatigue>0){
+      const t=((phase/TAU)%1+1)%1;
+      ctx.save();ctx.globalAlpha=fatigue*Math.sin(Math.PI*t);
+      const sx=3-19*t,sy=-3-9*t;
+      ctx.beginPath();ctx.moveTo(sx+3,sy-10);ctx.quadraticCurveTo(sx-7,sy-2,sx-4,sy+3);ctx.quadraticCurveTo(sx+1,sy+9,sx+5,sy+3);ctx.quadraticCurveTo(sx+8,sy-1,sx+3,sy-10);ctx.closePath();ctx.fillStyle='#78bed5';ctx.fill();ctx.strokeStyle='#5399b5';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
@@ -446,7 +457,7 @@ function frame(now){
   }
   view=pose();
   if(!paused){
-    const cadence=mix(3.65,2.15,view.pedal);
+    const cadence=mix(4.35,2.15,view.pedal);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
     const speed=mix(STRIDE*cadence/(TAU*STANCE),drivenSpeed,view.pedal);
