@@ -3,10 +3,11 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f0e4;color:#263e38;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}main{max-width:1120px;margin:auto;padding:22px 24px 26px}header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:15px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.19em;color:#8d6d40}h1{font-size:clamp(25px,4vw,42px);letter-spacing:-.04em;margin:4px 0 0;line-height:1.2}.sub{font-size:13px;color:#61746b;margin:0 0 4px;text-align:right}.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}.step{border:1px solid #ded9c9;border-radius:14px;background:#fffdf6;text-align:left;padding:10px 12px;cursor:pointer;color:#576b60;min-width:0;font:inherit;transition:background .2s,border .2s}.step b{display:block;font-size:clamp(13px,2vw,18px);white-space:nowrap}.step small{display:block;font-size:11px;margin-top:3px}.step.active{background:#254d43;color:#fff9e9;border-color:#254d43;box-shadow:0 3px 0 #17352d}.step:focus-visible,button:focus-visible,canvas:focus-visible{outline:3px solid #d79841;outline-offset:3px}.stage{position:relative;background:#e6efe6;border-radius:22px;overflow:hidden;border:1px solid #cbd7c8;box-shadow:0 8px 25px #3b4d3810}.stage canvas{width:100%;height:auto;display:block;cursor:pointer;touch-action:manipulation}.stage-head{position:absolute;left:18px;top:15px;pointer-events:none}.year{font-size:clamp(25px,5vw,55px);line-height:1;font-weight:800;letter-spacing:-.05em;color:#234b40}.stage-name{font-size:clamp(13px,2.5vw,22px);font-weight:700;margin-top:6px}.hint{position:absolute;right:15px;top:16px;background:#fffdf4e8;padding:8px 12px;border-radius:99px;color:#36554a;font-size:12px;font-weight:700;pointer-events:none}.bottom{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:14px}.info{padding:2px 3px}.info h2{font-size:clamp(19px,3vw,26px);margin:0 0 4px;line-height:1.3}.info p{font-size:14px;line-height:1.55;margin:0;color:#556b61}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}button{font:inherit;cursor:pointer;touch-action:manipulation}.next{background:#d88b39;border:0;color:#fff;border-radius:14px;font-size:17px;font-weight:800;padding:14px 20px;box-shadow:0 4px 0 #a55e25}.next:active{transform:translateY(3px);box-shadow:0 1px 0 #a55e25}.next:disabled{opacity:.6;cursor:default}.minor{border:1px solid #c9cfc0;background:#fffdf6;color:#36554a;border-radius:12px;padding:12px;min-width:45px;font-weight:700}.question{margin-top:14px;border-top:1px solid #ded9c9;padding-top:11px;font-size:13px;color:#7e694b}.question strong{color:#a76b2a;margin-right:7px}.legend{font-size:11px;color:#7c8a7b;margin-top:8px} @media(max-width:620px){main{padding:13px 10px 20px}header{align-items:flex-start}.sub{display:none}.timeline{gap:5px}.step{padding:8px 6px;border-radius:10px}.step b{font-size:12px}.step small{font-size:10px}.stage{border-radius:15px}.stage-head{left:10px;top:10px}.hint{right:8px;top:9px;padding:6px 8px;font-size:10px}.bottom{grid-template-columns:1fr}.controls{justify-content:stretch}.next{flex:1}.question{margin-top:13px}.info p{font-size:13px}} @media(prefers-reduced-motion:reduce){.step{transition:none}}
 .rider-options{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#61746b}.rider-choice{border:1px solid #d7d5c7;background:#fffdf6;color:#36554a;border-radius:99px;padding:7px 12px;font-weight:700}.rider-choice[aria-pressed="true"]{background:#36554a;color:#fffdf6;border-color:#36554a}.rider-choice:focus-visible{outline:3px solid #d79841;outline-offset:2px}
+[hidden]{display:none!important}#accelerate{background:#e6efde;border-color:#7e9e7e;min-width:78px}#accelerate[aria-pressed="true"]{background:#36554a;color:#fffdf6;border-color:#36554a;box-shadow:inset 0 2px 3px #172d2650}
 </style></head><body><main><header><div><div class="eyebrow">小小发明家 · 交通工具</div><h1>自行车的四次变身</h1></div><p class="sub">1817 — 1880s · 点击车子，看看下一次发明</p></header>
 <nav class="timeline" aria-label="历史阶段"><button class="step active" data-i="0"><b>01 木马车</b><small>1817</small></button><button class="step" data-i="1"><b>02 脚踏前轮车</b><small>1860s</small></button><button class="step" data-i="2"><b>03 高轮车</b><small>1870s</small></button><button class="step" data-i="3"><b>04 安全自行车</b><small>1880s</small></button></nav>
 <section class="stage"><canvas id="scene" width="1000" height="560" role="button" tabindex="0" aria-label="点击自行车，变成下一种自行车"></canvas><div class="stage-head"><div class="year" id="year">1817</div><div class="stage-name" id="name">木马车 / 德莱斯车</div></div><div class="hint" id="hint">☞ 点一下车子</div></section>
-<div class="bottom"><div class="info" aria-live="polite"><h2 id="headline">用脚蹬地，才能向前！</h2><p id="desc">没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。</p></div><div class="controls"><button class="minor" id="reset" aria-label="重新开始">↺</button><button class="minor" id="pause" aria-label="暂停骑行">Ⅱ</button><button class="minor" id="stumble" aria-label="演示高轮车被石头绊倒" hidden>绊倒演示</button><button class="next" id="next">下一次发明 →</button></div></div><div class="question"><strong>想一想</strong><span id="question">如果不想一直用脚蹬地，能在车上加一个什么东西？</span></div><div class="legend">教学示意动画 · 橙色高亮表示新出现或正在改变的机械结构</div><a href="./" style="display:inline-block;margin-top:12px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:14px">← 返回自行车修理铺</a></main>
+<div class="bottom"><div class="info" aria-live="polite"><h2 id="headline">用脚蹬地，才能向前！</h2><p id="desc">没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。</p></div><div class="controls"><button class="minor" id="reset" aria-label="重新开始">↺</button><button class="minor" id="pause" aria-label="暂停骑行">Ⅱ</button><button class="minor" id="accelerate" aria-pressed="false" hidden>加速</button><button class="minor" id="stumble" aria-label="演示高轮车被石头绊倒" hidden>绊倒演示</button><button class="next" id="next">下一次发明 →</button></div></div><div class="question"><strong>想一想</strong><span id="question">如果不想一直用脚蹬地，能在车上加一个什么东西？</span></div><div class="legend">教学示意动画 · 橙色高亮表示新出现或正在改变的机械结构</div><a href="./" style="display:inline-block;margin-top:12px;padding:9px 14px;border:1px solid #c9cfc0;border-radius:12px;background:#fffdf6;color:#36554a;text-decoration:none;font-weight:700;font-size:14px">← 返回自行车修理铺</a></main>
 
 <script>
 (()=>{
@@ -14,7 +15,7 @@
 const canvas=document.querySelector('#scene');
 const ctx=canvas.getContext('2d');
 const W=1000, H=560, G=487, TAU=Math.PI*2;
-const STUMBLE_STAGE=2;
+const STUMBLE_STAGE=2, ACCEL_STAGE=1, ACCEL_MULTIPLIER=1.4;
 const $=id=>document.getElementById(id);
 const data=[
   {year:'1817',name:'木马车 / 德莱斯车',headline:'用脚蹬地，才能向前！',desc:'没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。',q:'如果不想一直用脚蹬地，能在车上加一个什么东西？',rx:330,fx:650,rr:80,fr:80,sx:463,sy:335,hx:608,hy:315,cx:650,cy:407,wood:1,chain:0,pedal:0,speed:90},
@@ -26,6 +27,7 @@ const data=[
 let index=0, from=0, to=0, p=1, transition=false, paused=false;
 let phase=0, dist=0, frontA=0, rearA=0, last=0, flash=0;
 let view=data[0];
+let accelerating=false, effort=0;
 let stumbleMode=false, stumbleState='idle', stumbleTimer=0;
 
 function mix(a,b,t){ return a+(b-a)*t; }
@@ -208,7 +210,7 @@ function pushDust(v,a){
   ctx.restore();
 }
 function riderBody(v,mood='normal'){
-  const pal=riders[riderStyle],hip=riderHip(v),fatigue=mood==='normal'?1-v.pedal:0,lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2))+fatigue*4;
+  const pal=riders[riderStyle],hip=riderHip(v),fatigue=mood==='normal'?Math.max(1-v.pedal,effort):0,lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2))+fatigue*4;
   const waist=[hip[0]+lean*.55,hip[1]-34],shoulder=[hip[0]+lean+12,hip[1]-70],neck=[shoulder[0]+4,shoulder[1]-8];
   const head=[neck[0]+8,neck[1]-25],hand=[v.hx-5,v.hy-5],elbow=[mix(shoulder[0],hand[0],.49),mix(shoulder[1],hand[1],.52)+15];
   // A softly shaped jacket, collar and bent arm instead of a stick torso.
@@ -411,6 +413,10 @@ function updateUI(){
   $('hint').textContent='';
   $('hint').hidden=true;
   $('hint').style.display='none';
+  const accelerateBtn=$('accelerate');
+  accelerateBtn.hidden=index!==ACCEL_STAGE||transition;
+  accelerateBtn.disabled=transition||stumbleMode;
+  accelerateBtn.setAttribute('aria-pressed',String(accelerating));
   const stumbleBtn=$('stumble');
   if(stumbleBtn){
     const visible=index===STUMBLE_STAGE;
@@ -424,14 +430,21 @@ function updateUI(){
 }
 function go(i){
   if(transition || i===index || stumbleMode) return;
+  accelerating=false;
   from=index; to=i; p=0; transition=true; paused=false; syncPauseButton(); updateUI();
 }
 function reset(){
+  accelerating=false; effort=0;
   index=from=to=0; p=1; transition=false; phase=dist=frontA=rearA=flash=0; paused=false; clearStumble(); syncPauseButton(); updateUI();
 }
 function next(){
   if(transition || stumbleMode) return;
   if(index===3) reset(); else go(index+1);
+}
+function toggleAccelerate(){
+  if(index!==ACCEL_STAGE||transition||stumbleMode)return;
+  accelerating=!accelerating;
+  paused=false; syncPauseButton(); updateUI();
 }
 function toggleStumble(){
   if(index!==STUMBLE_STAGE || transition || stumbleMode) return;
@@ -457,7 +470,10 @@ function frame(now){
   }
   view=pose();
   if(!paused){
-    const cadence=mix(4.35,2.15,view.pedal);
+    // Direct drive: one front-wheel circumference per pedal revolution.
+    const targetEffort=accelerating&&index===ACCEL_STAGE&&!transition?1:0;
+    effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.85),0,1);
+    const cadence=mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
     const speed=mix(STRIDE*cadence/(TAU*STANCE),drivenSpeed,view.pedal);
@@ -484,7 +500,7 @@ function resize(){
 window.addEventListener('resize',resize); resize();
 canvas.addEventListener('click',handleSceneAction);
 canvas.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); handleSceneAction(); } });
-$('next').onclick=next; $('reset').onclick=reset; $('pause').onclick=()=>{ if(stumbleState!=='fallen'){ paused=!paused; syncPauseButton(); } }; $('stumble').onclick=toggleStumble;
+$('next').onclick=next; $('reset').onclick=reset; $('pause').onclick=()=>{ if(stumbleState!=='fallen'){ paused=!paused; syncPauseButton(); } }; $('stumble').onclick=toggleStumble; $('accelerate').onclick=toggleAccelerate;
 document.querySelectorAll('.step').forEach(el=>el.onclick=()=>go(+el.dataset.i));
 syncPauseButton(); updateUI(); requestAnimationFrame(frame);
 })();
