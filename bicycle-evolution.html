@@ -235,7 +235,7 @@ function pushDust(v,a){
   ctx.restore();
 }
 function riderBody(v,mood='normal'){
-  const pal=riders[riderStyle],hip=riderHip(v),fatigue=mood==='normal'?Math.max(1-v.pedal,effort):0,lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2))+fatigue*4;
+  const pal=riders[riderStyle],hip=riderHip(v),fatigue=mood==='normal'?v.pedal*effort:0,lean=10+(1-v.pedal)*(7+1.5*Math.cos(phase*2))+fatigue*4;
   const waist=[hip[0]+lean*.55,hip[1]-34],shoulder=[hip[0]+lean+12,hip[1]-70],neck=[shoulder[0]+4,shoulder[1]-8];
   const head=[neck[0]+8,neck[1]-25],hand=[v.hx-5,v.hy-5],elbow=[mix(shoulder[0],hand[0],.49),mix(shoulder[1],hand[1],.52)+15];
   // A softly shaped jacket, collar and bent arm instead of a stick torso.
