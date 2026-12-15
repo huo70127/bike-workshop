@@ -151,7 +151,32 @@ const riders=[
  {skin:'#f0c9a1',shade:'#c78e71',hair:'#433b34',hairLight:'#6d5945',shirt:'#669f86',shirtLight:'#91c3a4',pants:'#485f88',far:'#7185a1',shoe:'#514d48',sole:'#eee6d7'},
  {skin:'#e8ba91',shade:'#be8765',hair:'#594032',hairLight:'#8b664a',shirt:'#dca64e',shirtLight:'#f2cd79',pants:'#54718d',far:'#8398a7',shoe:'#654a3e',sole:'#f7ebd2'}
 ];
-const riderStyle=2;
+const overtakeMode = new URLSearchParams(location.search).get('mode') === 'overtake';
+const riderStyles = [2, 0, 1];
+let riderStyle = 2;
+let trailingMotion;
+function isPassing(){
+  return overtakeMode && transition && to === from + 1;
+}
+function drawPass(){
+  const t = smooth(p);
+  // Follow the overtaking rider as the two bicycles meet.
+  const camera = 800 * t * t;
+  const leadMotion = {phase, frontA, rearA};
+  const positions = [-camera, -800 + 1600 * t - camera];
+  for(const [lane, stage] of [from, to].entries()){
+    const depth = Math.sin(Math.PI * p) ** 2;
+    ctx.save();
+    ctx.translate(positions[lane] + W/2, G - (lane === 0 ? 42 * depth : 0));
+    const scale = lane === 0 ? 1 - 0.12 * depth : 1;
+    ctx.scale(scale,scale);
+    ctx.translate(-W/2,-G);
+    riderStyle = riderStyles[stage];
+    ({phase, frontA, rearA} = lane === 0 ? trailingMotion : leadMotion);
+    drawBike(data[stage]);
+    ctx.restore();
+  }
+}
 const STRIDE=108, STANCE=.47;
 function gait(v,a){
   const t=((a/TAU)%1+1)%1;
@@ -429,6 +454,7 @@ function updateUI(){
 }
 function go(i){
   if(transition || i===index || stumbleMode) return;
+  trailingMotion = {phase, frontA, rearA};
   accelerating=false;
   from=index; to=i; p=0; transition=true; paused=false; syncPauseButton(); updateUI();
 }
@@ -465,14 +491,22 @@ function handleSceneAction(){
 function frame(now){
   const dt=last?Math.min(0.045,(now-last)/1000):0; last=now;
   if(transition && !paused){
-    p=Math.min(1,p+dt/1.9);
+    p=Math.min(1,p+dt/(isPassing() ? 4.8 : 1.9));
     if(p>=1){ index=to; from=to; transition=false; flash=3; clearStumble(); updateUI(); }
   }
-  view=pose();
+  view=isPassing() ? data[to] : pose();
   if(!paused){
     // Direct drive: one front-wheel circumference per pedal revolution.
     const targetEffort=accelerating&&canAccelerate(index)&&!transition&&!stumbleMode?1:0;
     effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.85),0,1);
+    if(isPassing()){
+      const bike = data[from];
+      const cadence = mix(4.35,2.15,bike.pedal);
+      const travel = dt * cadence * mix(STRIDE/(TAU*STANCE),bike.fr,bike.pedal);
+      trailingMotion.phase += dt * cadence;
+      trailingMotion.frontA += travel / bike.fr;
+      trailingMotion.rearA += travel / bike.rr;
+    }
     const cadence=mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
@@ -490,7 +524,13 @@ function frame(now){
   }
   const scale=canvas.width/W;
   ctx.setTransform(scale,0,0,scale,0,0);
-  background(); drawBike(view); callout(view); requestAnimationFrame(frame);
+  background();
+  if(isPassing()) drawPass();
+  else {
+    riderStyle = overtakeMode ? riderStyles[index] : 2;
+    drawBike(view);
+    callout(view);
+  } requestAnimationFrame(frame);
 }
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,2);
