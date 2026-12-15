@@ -15,8 +15,8 @@
 const canvas=document.querySelector('#scene');
 const ctx=canvas.getContext('2d');
 const W=1000, H=560, G=487, TAU=Math.PI*2;
-const STUMBLE_STAGE=2, ACCEL_MULTIPLIER=1.4;
-const canAccelerate=i=>i===1||i===STUMBLE_STAGE;
+const STUMBLE_STAGE=2, ACCEL_MULTIPLIER=1.85;
+const canAccelerate=i=>i===1;
 const $=id=>document.getElementById(id);
 const data=[
   {year:'1817',name:'木马车 / 德莱斯车',headline:'用脚蹬地，才能向前！',desc:'没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。',q:'如果不想一直用脚蹬地，能在车上加一个什么东西？',rx:330,fx:650,rr:80,fr:80,sx:463,sy:335,hx:608,hy:315,cx:650,cy:407,wood:1,chain:0,pedal:0,speed:90},
@@ -162,7 +162,7 @@ function drawPass(){
   const t = smooth(p);
   // Follow the overtaking rider as the two bicycles meet.
   const camera = 800 * t * t;
-  const leadMotion = {phase, frontA, rearA};
+  const leadMotion = {phase, frontA, rearA, effort};
   const positions = [-camera, -800 + 1600 * t - camera];
   for(const [lane, stage] of [from, to].entries()){
     const depth = Math.sin(Math.PI * p) ** 2;
@@ -172,7 +172,7 @@ function drawPass(){
     ctx.scale(scale,scale);
     ctx.translate(-W/2,-G);
     riderStyle = riderStyles[stage];
-    ({phase, frontA, rearA} = lane === 0 ? trailingMotion : leadMotion);
+    ({phase, frontA, rearA, effort} = lane === 0 ? trailingMotion : leadMotion);
     drawBike(data[stage]);
     ctx.restore();
   }
@@ -454,7 +454,8 @@ function updateUI(){
 }
 function go(i){
   if(transition || i===index || stumbleMode) return;
-  trailingMotion = {phase, frontA, rearA};
+  trailingMotion = {phase, frontA, rearA, effort, accelerating};
+  effort=0;
   accelerating=false;
   from=index; to=i; p=0; transition=true; paused=false; syncPauseButton(); updateUI();
 }
@@ -498,16 +499,19 @@ function frame(now){
   if(!paused){
     // Direct drive: one front-wheel circumference per pedal revolution.
     const targetEffort=accelerating&&canAccelerate(index)&&!transition&&!stumbleMode?1:0;
-    effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.85),0,1);
+    effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.4),0,1);
     if(isPassing()){
       const bike = data[from];
-      const cadence = RIDE_SPEED * mix(4.35,2.15,bike.pedal);
+      if(trailingMotion.accelerating) trailingMotion.effort = Math.min(1, trailingMotion.effort + dt/0.4);
+      const cadence = RIDE_SPEED * mix(4.35,2.15,bike.pedal) * (1+(ACCEL_MULTIPLIER-1)*trailingMotion.effort);
       const travel = dt * cadence * mix(STRIDE/(TAU*STANCE),bike.fr,bike.pedal);
       trailingMotion.phase += dt * cadence;
       trailingMotion.frontA += travel / bike.fr;
       trailingMotion.rearA += travel / bike.rr;
     }
-    const cadence=RIDE_SPEED * mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
+    const stage = isPassing() ? to : index;
+    const normalCadence = stage === STUMBLE_STAGE ? 2.9 : 2.15;
+    const cadence=RIDE_SPEED * mix(4.35,normalCadence,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
     const speed=mix(STRIDE*cadence/(TAU*STANCE),drivenSpeed,view.pedal);
