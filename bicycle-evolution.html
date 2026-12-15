@@ -151,12 +151,12 @@ const riders=[
  {skin:'#f0c9a1',shade:'#c78e71',hair:'#433b34',hairLight:'#6d5945',shirt:'#669f86',shirtLight:'#91c3a4',pants:'#485f88',far:'#7185a1',shoe:'#514d48',sole:'#eee6d7'},
  {skin:'#e8ba91',shade:'#be8765',hair:'#594032',hairLight:'#8b664a',shirt:'#dca64e',shirtLight:'#f2cd79',pants:'#54718d',far:'#8398a7',shoe:'#654a3e',sole:'#f7ebd2'}
 ];
-const overtakeMode = new URLSearchParams(location.search).get('mode') === 'overtake';
+const RIDE_SPEED = 1.5;
 const riderStyles = [2, 0, 1];
 let riderStyle = 2;
 let trailingMotion;
 function isPassing(){
-  return overtakeMode && transition && to === from + 1;
+  return transition && to > from;
 }
 function drawPass(){
   const t = smooth(p);
@@ -501,13 +501,13 @@ function frame(now){
     effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.85),0,1);
     if(isPassing()){
       const bike = data[from];
-      const cadence = mix(4.35,2.15,bike.pedal);
+      const cadence = RIDE_SPEED * mix(4.35,2.15,bike.pedal);
       const travel = dt * cadence * mix(STRIDE/(TAU*STANCE),bike.fr,bike.pedal);
       trailingMotion.phase += dt * cadence;
       trailingMotion.frontA += travel / bike.fr;
       trailingMotion.rearA += travel / bike.rr;
     }
-    const cadence=mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
+    const cadence=RIDE_SPEED * mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
     phase+=dt*cadence;
     const drivenSpeed=mix(view.fr*cadence,view.rr*cadence*(36/19),view.chain);
     const speed=mix(STRIDE*cadence/(TAU*STANCE),drivenSpeed,view.pedal);
@@ -527,7 +527,7 @@ function frame(now){
   background();
   if(isPassing()) drawPass();
   else {
-    riderStyle = overtakeMode ? riderStyles[index] : 2;
+    riderStyle = riderStyles[index];
     drawBike(view);
     callout(view);
   } requestAnimationFrame(frame);
