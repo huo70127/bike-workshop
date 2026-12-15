@@ -15,7 +15,8 @@
 const canvas=document.querySelector('#scene');
 const ctx=canvas.getContext('2d');
 const W=1000, H=560, G=487, TAU=Math.PI*2;
-const STUMBLE_STAGE=2, ACCEL_STAGE=1, ACCEL_MULTIPLIER=1.4;
+const STUMBLE_STAGE=2, ACCEL_MULTIPLIER=1.4;
+const canAccelerate=i=>i===1||i===STUMBLE_STAGE;
 const $=id=>document.getElementById(id);
 const data=[
   {year:'1817',name:'木马车 / 德莱斯车',headline:'用脚蹬地，才能向前！',desc:'没有脚踏，也没有链条。骑手像骑平衡车一样，用双脚推动地面。',q:'如果不想一直用脚蹬地，能在车上加一个什么东西？',rx:330,fx:650,rr:80,fr:80,sx:463,sy:335,hx:608,hy:315,cx:650,cy:407,wood:1,chain:0,pedal:0,speed:90},
@@ -414,7 +415,7 @@ function updateUI(){
   $('hint').hidden=true;
   $('hint').style.display='none';
   const accelerateBtn=$('accelerate');
-  accelerateBtn.hidden=index!==ACCEL_STAGE||transition;
+  accelerateBtn.hidden=!canAccelerate(index)||transition;
   accelerateBtn.disabled=transition||stumbleMode;
   accelerateBtn.setAttribute('aria-pressed',String(accelerating));
   const stumbleBtn=$('stumble');
@@ -442,12 +443,13 @@ function next(){
   if(index===3) reset(); else go(index+1);
 }
 function toggleAccelerate(){
-  if(index!==ACCEL_STAGE||transition||stumbleMode)return;
+  if(!canAccelerate(index)||transition||stumbleMode)return;
   accelerating=!accelerating;
   paused=false; syncPauseButton(); updateUI();
 }
 function toggleStumble(){
   if(index!==STUMBLE_STAGE || transition || stumbleMode) return;
+  accelerating=false;
   stumbleMode=true; stumbleState='stone'; stumbleTimer=0; paused=false; syncPauseButton(); updateUI();
 }
 function recoverFromFall(){
@@ -471,7 +473,7 @@ function frame(now){
   view=pose();
   if(!paused){
     // Direct drive: one front-wheel circumference per pedal revolution.
-    const targetEffort=accelerating&&index===ACCEL_STAGE&&!transition?1:0;
+    const targetEffort=accelerating&&canAccelerate(index)&&!transition&&!stumbleMode?1:0;
     effort=clamp(effort+clamp(targetEffort-effort,-dt/0.65,dt/0.85),0,1);
     const cadence=mix(4.35,2.15,view.pedal)*(1+(ACCEL_MULTIPLIER-1)*effort);
     phase+=dt*cadence;
